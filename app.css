@@ -642,3 +642,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--se);box-shadow:0 0 0 
 .nb.nb-main{font-size:15px;border:none;background:transparent;padding:9px 12px;}
 .nb.nb-main.on{background:var(--se);color:#fff;}
 @media (min-width:1000px){#app>.nav .nb.nb-main{font-size:16px;padding:10px 12px;}}
+
+/* GoRent logo in the menu */
+.logo-img{height:32px;width:auto;display:block;flex-shrink:0;}
+@media (min-width:1000px){#app>.nav .logo-img{height:44px;}}
