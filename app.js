@@ -1012,7 +1012,7 @@ function qmPrint(){
     +'.hd{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #1d6b3d;padding-bottom:12px;}.sm{font-size:12px;color:#555;}table{width:100%;border-collapse:collapse;}td{padding:7px 4px;border-top:1px solid #ddd;vertical-align:top;}td.r{text-align:right;white-space:nowrap;font-weight:700;}'
     +'tr.tot td{border-top:2px solid #111;font-size:16px;font-weight:900;}tr.due td{background:#fef2f2;color:#991b1b;font-size:17px;font-weight:900;}tr.ok td{background:#dcfce7;color:#14532d;font-weight:900;}'
     +'@media print{body{padding:0;}h2{break-after:avoid;}tr{break-inside:avoid;}}</style></head><body>'
-    +'<div class="hd"><div><h1>Go Rent 4×4</h1><div class="sm">Windhoek, Namibia · info@gorent4x4.com</div></div><div style="text-align:right;"><div style="font-size:18px;font-weight:900;">'+(q?'Quote '+e(q.quote_no):'Booking '+e(b.quote||b.id||''))+'</div><div class="sm">Printed '+e(dt(localYMD()))+'</div></div></div>'
+    +'<div class="hd"><div><img src="'+GR_LOGO+'" alt="Go Rent 4x4 Rentals and Tours" style="width:100px;height:auto;display:block;margin-bottom:4px;"><div class="sm">Windhoek, Namibia · info@gorent4x4.com</div></div><div style="text-align:right;"><div style="font-size:18px;font-weight:900;">'+(q?'Quote '+e(q.quote_no):'Booking '+e(b.quote||b.id||''))+'</div><div class="sm">Printed '+e(dt(localYMD()))+'</div></div></div>'
     +'<h2>Client &amp; rental</h2><table>'+tr('Client','<span style="font-weight:700">'+e(b.client||'')+'</span>')+tr('Rental',e(dt(b.pickup))+' → '+e(dt(b.return))+(q&&q.days?' · '+e(q.days)+' days':''))
     +tr('Collect / return',e([b.pickup_loc,b.dropoff_loc].filter(Boolean).join(' → ')||'—'))+'</table>'
     +'<h2>'+(q&&q.lines&&q.lines.length?'Quote':'Booked')+'</h2><table>'+lines+tr('Rental total',C.price?qmN(C.price):'—','tot')+'</table>'
@@ -8424,7 +8424,7 @@ async function completeCORun(){
     td,th{padding:6px 10px;border:1px solid #e0e0e0;font-size:14px;}
     th{background:#f4f9f4;font-weight:700;color:#145c30;text-align:left;}
   </style></head><body>
-  <div class="logo">Go Rent <span>4×4</span> Namibia</div>
+  <img src="${GR_LOGO}" alt="Go Rent 4x4 Rentals and Tours" style="width:115px;height:auto;display:block;margin-bottom:6px;">
   <h1>Vehicle Handover Document</h1>
   <p style="color:#666;font-size:14px;">Generated: ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${new Date().toLocaleTimeString('en-GB',{hourCycle:'h23',hour:'2-digit',minute:'2-digit'})}</p>
 
@@ -8478,7 +8478,7 @@ async function completeCORun(){
   coDoneScreen();
 
   // Store handover HTML for sending: add checklist, damage diagram and the full signed contract, save it as a link
-  var _hFull=handoverHTML.replace('<div class="logo">Go Rent <span>4×4</span> Namibia</div>','<img src="'+GR_LOGO+'" alt="Go Rent 4x4 Rentals and Tours" style="width:115px;">').replace('</body>',coHandoverExtras()+'</body>');
+  var _hFull=handoverHTML.replace('</body>',coHandoverExtras()+'</body>');
   window._handoverHTML=_hFull;
   co._handoverLink='';
   saveHandoverLink(_hFull).then(function(l){co._handoverLink=l||false;coDoneStatus();});
@@ -10430,7 +10430,8 @@ function ciReportHTML(){
       +(url?'<img src="'+url+'" alt="signature" style="width:100%;max-width:190px;background:#0a1020;border-radius:4px;">':'<div style="font-size:12px;color:#888;font-style:italic;">'+(note||'No signature')+'</div>')+'</td>';
   }
   return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:660px;margin:0 auto;color:#111;">'
-    +'<div style="background:#1d6b3d;color:#fff;padding:18px 20px;border-radius:8px 8px 0 0;"><div style="font-size:20px;font-weight:bold;">Go Rent 4×4 — Vehicle Return Report</div>'
+    +'<div style="background:#fff;padding:12px 20px 8px;border-radius:8px 8px 0 0;text-align:center;"><img src="'+GR_LOGO+'" alt="Go Rent 4x4 Rentals and Tours" style="width:110px;height:auto;"></div>'
+    +'<div style="background:#1d6b3d;color:#fff;padding:18px 20px;"><div style="font-size:20px;font-weight:bold;">Go Rent 4×4 — Vehicle Return Report</div>'
     +'<div style="font-size:13px;opacity:.85;margin-top:4px;">'+_bx(ci.fn)+' · '+_bx(v.cl)+' · returned '+when+'</div></div>'
     +'<div style="border:1px solid #ddd;border-top:none;padding:18px 20px;border-radius:0 0 8px 8px;">'
     +'<p style="font-size:14px;">Dear '+_bx(v.cl)+',</p><p style="font-size:14px;">Thank you for renting with Go Rent 4×4. Below is the record of your vehicle return, including who received the vehicle and the signatures.</p>'
@@ -12077,7 +12078,7 @@ async function openInsurancePack(contractId,clientName,fleetNo){
       <button onclick="window.print()">🖨 Print / PDF</button>
       <button onclick="if(parent&&parent.__docClose)parent.__docClose();else window.close()" style="background:rgba(255,255,255,.2);color:#fff">✕</button>
     </div></div>
-  <div class="hdr"><div><div class="logo">GO RENT 4×4 NAMIBIA</div><div style="font-size:14px;color:#555">CC/2021/04371 · Windhoek · gorent4x4.com</div><div style="font-size:16px;font-weight:700;margin-top:8px">INSURANCE CLAIM DOCUMENTATION</div></div>
+  <div class="hdr"><div><img src="${GR_LOGO}" alt="Go Rent 4x4 Rentals and Tours" style="width:100px;height:auto;display:block;margin-bottom:4px;"><div style="font-size:14px;color:#555">CC/2021/04371 · Windhoek · gorent4x4.com</div><div style="font-size:16px;font-weight:700;margin-top:8px">INSURANCE CLAIM DOCUMENTATION</div></div>
     <div style="text-align:right;font-size:14px"><div style="color:#555">Generated:</div><div style="font-weight:700">${now}</div><div style="color:#555;margin-top:6px">Vehicle:</div><div style="font-weight:700">${fleetNo||'—'}</div></div></div>
   <div class="urgent">⚠ CONFIDENTIAL — FOR INSURANCE PURPOSES ONLY</div>
   <h2>1. Client Information</h2>
