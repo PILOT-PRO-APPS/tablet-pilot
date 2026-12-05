@@ -5793,9 +5793,20 @@ async function ciPapersUpload(){
   if(got.length)ci.mgmtNotes=((ci.mgmtNotes||'')+(ci.mgmtNotes?'\n':'')+'Papers taken at the return: '+got.map(function(k){return k+' ('+out[k].length+')';}).join(', ')).trim();
   return true;
 }
-function extraDriverCharged(n){ if(n===undefined)n=extraDriverCount(); return Math.max(0,n-EXTRA_DRIVER_FREE); }
+// Owner 5 Dec 2026: "if included then don't ask, if not paid then ask, otherwise treat as paid".
+// booking_extra_drivers_prepaid (DB) says per booking: old-system booking → treated as paid (99); Pilot quote made
+// before 5 Dec 2026 → the extra drivers on the quote were in its total (already paid); newer quotes → pay at collection.
+function edPrepaidInfo(){
+  var bid=co&&co.v&&co.v.bid!=null?String(co.v.bid):''; if(!bid) return {mode:'',prepaid:0};
+  if(co._edp&&co._edp.bid===bid) return co._edp;
+  if(co._edpLoading!==bid){ co._edpLoading=bid;
+    try{ SB.rpc('booking_extra_drivers_prepaid',{p_booking:bid}).then(function(r){ var d=(r&&r.data)||{};
+      co._edp={bid:bid,mode:d.mode||'',prepaid:Math.max(0,parseInt(d.prepaid)||0)}; co._edpLoading=null; try{drawCO();}catch(e){} },function(){ co._edpLoading=null; }); }catch(e){ co._edpLoading=null; } }
+  return {mode:'',prepaid:0};
+}
+function extraDriverCharged(n){ if(n===undefined)n=extraDriverCount(); return Math.max(0,n-EXTRA_DRIVER_FREE-edPrepaidInfo().prepaid); }
 function extraDriverFee(){ return extraDriverCharged()*EXTRA_DRIVER_FEE; }
-function extraDriverTxt(){ var n=extraDriverCount(),k=extraDriverCharged(n); return n+' extra driver'+(n===1?'':'s')+(EXTRA_DRIVER_FREE?' · first '+(EXTRA_DRIVER_FREE===1?'':EXTRA_DRIVER_FREE+' ')+'free':'')+' · '+k+' × N$'+EXTRA_DRIVER_FEE; }
+function extraDriverTxt(){ var n=extraDriverCount(),k=extraDriverCharged(n),pi=edPrepaidInfo(); return n+' extra driver'+(n===1?'':'s')+(EXTRA_DRIVER_FREE?' · first '+(EXTRA_DRIVER_FREE===1?'':EXTRA_DRIVER_FREE+' ')+'free':'')+(pi.prepaid&&pi.prepaid<99?' · '+pi.prepaid+' already paid in the quote':'')+' · '+k+' × N$'+EXTRA_DRIVER_FEE; }
 
 // ── Contract questions as big buttons ──
 // Staff kept getting stuck at the contract: the insurance and deposit-method dropdowns were easy
