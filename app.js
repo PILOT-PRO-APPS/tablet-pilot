@@ -12182,7 +12182,9 @@ function buildContractHTML(c,sigUrl){
     return rows.join('');
   })();
 
-  // Soft wording V6.11 (owner 5 Nov 2026): same rules, calmer tone — matches GR-Full_Termsv6.11.pdf
+  // Soft wording V6.11 (owner 5 Nov 2026): same rules, calmer tone.
+  // V6.12 (owner 14 Dec 2026): new cancellation rule in 7.7 (30 days or more before pick-up = full refund; less = 50% of what was paid).
+  // Matches the full terms PDF desktop-pilot.netlify.app/docs/GoRent-Full-Terms-and-Conditions-2026.pdf (= GR-Full_Termsv6.12.pdf).
   const H2='font-size:15px;font-weight:800;color:#1f4e3d;border-bottom:2px solid #1f4e3d;padding-bottom:3px;margin:16px 0 8px;';
   const H3='font-size:13.5px;font-weight:700;margin:10px 0 2px;';
   const P='font-size:13px;color:#222;line-height:1.6;margin-bottom:8px;';
@@ -12499,7 +12501,7 @@ function buildContractHTML(c,sigUrl){
   <div style="${H3}">7.6 Insurance claims</div>
   <div style="${P}">A claims handling fee of N$5,000 (the insurer's administration fee) applies to each insurance claim, regardless of fault. For damage that is not covered (section 5.1), only the N$5,000 admin fee applies, not both.</div>
   <div style="${H3}">7.7 Cancellation</div>
-  <div style="${P}">Cancellations more than 30 days before pick-up: 50% of the deposit paid is refunded. Cancellations less than 30 days before pick-up: no refund.</div>
+  <div style="${P}">Free cancellation up to 30 days before pick-up: we refund everything you've paid. If you cancel less than 30 days before pick-up, we refund 50%.</div>
 
   <!-- 8. BREAKDOWNS -->
   <div style="${H2}">8. Breakdowns, towing &amp; roadside assistance</div>
@@ -12579,7 +12581,7 @@ function buildContractHTML(c,sigUrl){
   ${ini()}
   <div style="text-align:center;margin-top:16px;padding-top:10px;border-top:1px solid #ccc;font-size:13px;color:#777;">
     GO RENT 4X4 RENTALS AND TOURS CC · CC/2021/04371 · 6 Diehl Street, Windhoek, Namibia · www.4x4namibia.rentals · WhatsApp: +264 81 861 8085 / +264 81 858 1750<br>
-    <span style="font-size:11px;">Terms V6.11 (5 Nov 2026)</span>
+    <span style="font-size:11px;">Terms V6.12 (14 Dec 2026)</span>
   </div>
 </div>`;
 }
