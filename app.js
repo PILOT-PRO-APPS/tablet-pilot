@@ -3110,13 +3110,21 @@ async function drSweepPhotos(){
   }catch(e){}
 }
 setTimeout(drSweepPhotos,60000);setInterval(drSweepPhotos,3*3600*1000);
+// 15 Dec 2026 (audit): on 13 Dec the office iPad's sync hung on one request that never answered. _drPushing stayed
+// true, so from then on it sent nothing — finished check-outs (H-26, Hi-45, H-10, H-28) kept their open job for days.
+// A send that has run longer than 90 s is now given up, and a late answer from it is ignored (_drPushGen).
+var _drPushAt=0,_drPushGen=0;
 async function drPush(){
-  if(_drPushing||!drOnline()||!APP_USER)return;
+  if(_drPushing&&Date.now()-_drPushAt<90000)return;
+  if(!drOnline()||!APP_USER)return;
+  if(_drPushing)_drDirty=true;   // the old send is abandoned: everything still pending goes again
+  var _gen=++_drPushGen;_drPushAt=Date.now();
   // Every 8 s this read EVERY draft kept on the device, photos included, even when nothing had
   // changed. Now it only looks when something was saved since the last successful send.
   if(!_drDirty)return;
   _drPushing=true;_drDirty=false;
   var _ok=false;
+  function _live(){return _gen===_drPushGen;}
   try{
     var all=[],seen={};
     if(!_drScanned){all=await drAll();_drScanned=true;all.forEach(function(x){if(x.deleted||!x.pushed){if(!_drPend[x.id])_drPend[x.id]=++_drSeq;}else if(!Object.prototype.hasOwnProperty.call(DR_BASEC,x.id))DR_BASEC[x.id]=x.base||null;});}
@@ -3126,8 +3134,9 @@ async function drPush(){
     for(var i=0;i<all.length;i++){
       var r=all[i];
       if(r.deleted){
-        var d=await SB.from('work_drafts').delete().eq('id',r.id);
-        if(!d.error){await drDel(r.id);sent(r.id);drDropPhotos(r.id);}else _drDirty=true;
+        var d=await withTimeout(SB.from('work_drafts').delete().eq('id',r.id),20000);
+        if(!_live())return;
+        if(d&&!d.error){await drDel(r.id);sent(r.id);drDropPhotos(r.id);}else _drDirty=true;
         continue;
       }
       if(r.pushed){sent(r.id);continue;}
@@ -3171,7 +3180,7 @@ async function drPush(){
       drMarkLocal(r.kind,r.fn,r.cl,r.staff,true);
     }
   }catch(e){_drDirty=true;}
-  _drPushing=false;
+  if(_live())_drPushing=false;
 }
 // Two devices have the same vehicle open.
 // Nobody is asked anything. The person working in front of THIS screen keeps what
@@ -3297,6 +3306,9 @@ async function drFinish(id){
   var fn=(DR_SRV[id]&&DR_SRV[id].fleet_no)||'';
   delete DR_LAST[id];delete DR_SRV[id];
   await drPut(id,{id:id,deleted:true});
+  // 15 Dec 2026: remove the open job on the server right now as well, so a stuck sync can never leave it behind
+  try{if(drOnline()){var _dd=await withTimeout(SB.from('work_drafts').delete().eq('id',id),15000);
+    if(_dd&&!_dd.error){await drDel(id);try{delete _drPend[id];}catch(e){}drDropPhotos(id);}}}catch(e){}
   // The "in progress" badges read ip_ markers, not the draft. Left behind they keep a finished
   // check-out looking unfinished on the dashboard for ever, whoever started it.
   try{
@@ -9655,7 +9667,7 @@ function ciStep1_CI(){
     </div>
   </div>
   ${open?`<div id="ci-dmg-grid"><div class="al info" style="margin-bottom:8px;font-size:13px;">Tap the pictures where the NEW damage is — blue = new scratch · red = new dent · yellow = existing from check-out</div>${insHTML(true)}</div>`:''}
-  ${photoHTML('ci.dmgPhotos','📷 Photos'+(open?' — photograph every new damage *':' (optional)'),open?'Close-ups of each new damage — evidence for the office.':'Exterior or anything worth recording.',8)}`;
+  ${photoHTML('ci.dmgPhotos','📷 Return photos — at least '+ciPhotoNeed()+' *',open?'Front, back, both sides — and a close-up of every NEW damage. Evidence for the office.':'Front, back, left side, right side — the vehicle as the client returned it.',8)}`;
 }
 
 function ciStep2_CI(){
@@ -9688,12 +9700,18 @@ function ciOpenBeforeSign(){
     var n1=items.filter(function(x){var y=ci.retItems[x[1]];return !(y&&(y.st!==undefined?y.st:y));}).length;
     if(n1)out.push({s:0,t:'Vehicle check: '+n1+' item'+(n1===1?'':'s')+' not ticked'});
     if(!ci.dmgAns&&!ciHasNewDmg())out.push({s:0,t:'New damage — No / Yes'});
+    // 15 Dec 2026 (audit B1): only 1 of 20 returns had photos. At least 4 (front, back, both sides),
+    // and one more for new damage. Peter's ⚡ OVERRIDE still closes a return without them.
+    var _np=ciPhotoNeed(),_hp=(ci.dmgPhotos||[]).length;
+    if(_hp<_np)out.push({s:0,t:'Return photos: '+_hp+' of '+_np+' taken'+(ciHasNewDmg()?' (4 around the vehicle + the new damage)':' (front, back, both sides)')});
     var eq=RET_GROUPS.reduce(function(a,g){return a.concat(g.items);},[]);
     var n2=eq.filter(function(i){return !retSt[i];}).length;
     if(n2)out.push({s:2,t:'Equipment: '+n2+' item'+(n2===1?'':'s')+' not checked'});
   }catch(e){}
   return out;
 }
+function ciPhotoNeed(){var n=CI_MIN_PHOTOS;try{if(ciHasNewDmg())n+=1;}catch(e){}return Math.min(n,8);}
+var CI_MIN_PHOTOS=4;
 function ciKmTxt(r,v){
   if(!r.odoIn)return '—';
   var k=(+r.odoIn)-(+(r.odometerOut||v.odo||0));
@@ -11556,6 +11574,11 @@ function upDedupe(arr){
 }
 async function uploadPhotos(arr,fn,client,stage){
   if(!(arr&&arr.length))return;
+  // 15 Dec 2026 (audit A1/A3): the rental folder is fixed when the upload starts. It was looked up again for every
+  // photo; once the job closed half-way (Release, Finish return) the rest went to an old "<fleet>/<client>/<date>"
+  // folder that the rental file never shows (H-16 Ghilardi 28 Oct: 2 prep photos; H-38 Wassberg 21 Nov).
+  var _bkAtStart=curBkKey(fn);
+  if(!_bkAtStart){try{var _ow=upJobOf(arr);if(_ow&&_ow.job&&_ow.job.v)_bkAtStart=bkKey(_ow.job.v);}catch(e){}}
   if(arr._uploading)return arr._uploading;   // one upload per list at a time
   var run=(async function(){
   const cln=(client||'unknown').replace(/[^a-zA-Z0-9]/g,'_');
@@ -11572,7 +11595,7 @@ async function uploadPhotos(arr,fn,client,stage){
     var h=drHash(src),url=UP_URL[h];
     if(!url){
       const blob=await(await fetch(src)).blob();
-      const _bk=curBkKey(fn);
+      const _bk=_bkAtStart||curBkKey(fn);
       const path=_bk?`bookings/${_bk}/${stage}/${Date.now()}_${i}.jpg`:`${fn}/${cln}/${date}/${stage}/${Date.now()}_${i}.jpg`;
       const{error}=await SB.storage.from('vehicle-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
       if(error)continue;
