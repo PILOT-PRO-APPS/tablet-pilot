@@ -5687,12 +5687,15 @@ async function captureDriverDoc(event,driverIdx,field){
 
 // ── STEP 2: Contract ─────────────────────────────────────────────
 // Contract details: insurance dropdown + tick boxes (cross-border, windscreen & tyre). Prices = staff price list from 13 Oct 2026.
-var CT_INS={'1':{t:'Option 1 — Basic Cover',rate:230,dep:45000},'2':{t:'Option 2 — Extended Cover',rate:320,dep:30000},'3':{t:'Option 3 — Premium Cover (zero excess)',rate:490,dep:0}};
+// Owner 16 Dec 2026: four options, one price for both vehicles. Ids as in the Desktop APP: 1 Basic, 2 Extended, 4 Super, 5 Super Plus;
+// 3 = the old Premium Cover, only for bookings made before 16 Dec 2026. exc = the most the renter pays per accident.
+var CT_INS={'1':{t:'Option 1 — Basic Cover',rate:230,dep:45000,exc:90000},'2':{t:'Option 2 — Extended Cover',rate:320,dep:30000,exc:60000},'4':{t:'Option 3 — Super Cover',rate:420,dep:20000,exc:40000},'5':{t:'Option 4 — Super Plus Cover (worry-free)',rate:590,dep:0,exc:0},'3':{t:'Premium Cover (old terms, zero excess)',rate:490,dep:0,exc:0,old:true}};
+var CT_INS_ORDER=['1','2','4','5','3'];
 // Add-on prices: follow the office Price list in PilotDesktop (app_settings.price_list); defaults = staff price list from 13 Oct 2026
 var PL_TYRE=180;
 // Classic Option (owner 14 Oct 2026): the 2.4 Hilux with soft-shell tents has its own, lower insurance
 // prices (Desktop APP price list: insB). Premium = 2.8 Hilux with hardshell tents (ins). Same deposits.
-var CT_INS_B={'1':195,'2':270,'3':415};
+var CT_INS_B={'1':230,'2':320,'3':415,'4':420,'5':590};   // same as CT_INS except the old Premium Cover
 function vehClassic(v){v=v||(co&&co.v)||{};return /^\s*2\.4/.test(String(v.desc||''));}
 // Owner 5 Nov 2026: insurance option and windscreen & tyre add-on come from the Desktop APP (tablet_cover_info): the booked
 // Pilot quote (option, add-on and the daily prices charged), else the booking. The tablet shows them and cannot change them.
@@ -5710,7 +5713,7 @@ function ctTyreRate(v){var cv=coverOf(v);return cv&&cv.src==='quote'&&+cv.tyre_d
 function ctCoverApply(c){
   c=c||(co.contract=co.contract||{});if(co&&co.contractSigned)return c;
   var cv=coverOf();
-  c.insurance_option=cv&&/^[123]$/.test(String(cv.ins||''))?String(cv.ins):null;
+  c.insurance_option=cv&&/^[1-5]$/.test(String(cv.ins||''))?String(cv.ins):null;
   if(cv&&(cv.tyre===true||cv.tyre===false))c.addon_windscreen=cv.tyre;else delete c.addon_windscreen;
   c.deposit_amount=c.insurance_option&&CT_INS[c.insurance_option]?CT_INS[c.insurance_option].dep:null;
   c.cover_src=cv&&cv.src?(cv.src==='quote'?'quote '+(cv.quote_no||''):'booking'):null;
@@ -5831,9 +5834,9 @@ function ctBtn(on,html,js,tone){
   return '<button type="button" onclick="'+js+'" style="flex:1 1 auto;min-height:48px;padding:9px 12px;border-radius:9px;font-size:14px;font-weight:900;line-height:1.25;cursor:pointer;border:2px solid '+bd+';background:'+bg+';color:'+(on?'#fff':'var(--tx)')+';">'+html+'</button>';
 }
 function ctInsButtons(c){
-  return '<div style="display:flex;flex-wrap:wrap;gap:6px;">'+Object.keys(CT_INS).map(function(k){var o=CT_INS[k],on=c.insurance_option===k;
-    var nm=o.t.replace(/^Option \d+ — /,'').replace(' (zero excess)','');
-    return ctBtn(on,(on?'✓ ':'')+nm+'<div style="font-size:12px;font-weight:700;opacity:.85;margin-top:2px;">N$'+ctInsRate(k)+'/day'+(vehClassic()?' (Classic)':'')+(o.dep?'':' · zero excess')+'</div>',"ctSet('insurance_option','"+k+"')");}).join('')+'</div>';
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px;">'+CT_INS_ORDER.filter(function(k){return !CT_INS[k].old||c.insurance_option===k;}).map(function(k){var o=CT_INS[k],on=c.insurance_option===k;
+    var nm=o.t.replace(/^Option \d+ — /,'').replace(' (zero excess)','').replace(' (worry-free)','');
+    return ctBtn(on,(on?'✓ ':'')+nm+'<div style="font-size:12px;font-weight:700;opacity:.85;margin-top:2px;">N$'+ctInsRate(k)+'/day'+(o.dep?' · deposit N$'+Number(o.dep).toLocaleString('en-US'):' · no deposit')+'</div>',"ctSet('insurance_option','"+k+"')");}).join('')+'</div>';
 }
 function ctMethodButtons(c){
   return '<div style="display:flex;flex-wrap:wrap;gap:6px;">'+CT_METHODS.map(function(m){var on=(c.deposit_method||'')===m;
@@ -12315,25 +12318,15 @@ function buildContractHTML(c,sigUrl){
   <div style="${H2}">2. Insurance options &amp; security deposits
     <span style="float:right;font-size:12px;font-weight:700;background:#1f4e3d;color:#fff;padding:3px 10px;border-radius:3px;letter-spacing:.3px;">FOR OFFICE USE</span>
   </div>
-  <div style="${P}">One insurance option is compulsory. The security deposit is your share of the cost if there is damage. It is paid online through a secure Adumo payment link, and refunded the same way within 7 days after return if there is no damage.</div>
+  <div style="${P}">One insurance option is compulsory; the prices are the same for both vehicle options. The excess is the most you pay for one accident where the insurer finds no fault, including collisions with animals, rollovers and single-vehicle accidents. The security deposit is held towards it: it is paid online through a secure Adumo payment link and refunded the same way within 7 days after return if there is no damage. If the excess is more than the deposit, the difference is invoiced.</div>
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;background:#f4f9f6;border:1px solid #bcd3c6;border-radius:6px;padding:10px;">
     <div>
-      <!-- Option 1 -->
-      <div style="${OPT}background:#fff;${c.insurance_option==='1'?OPTON:''}">
-        ${chkBox(c.insurance_option==='1')}
-        <div style="font-size:11px;line-height:1.5;"><strong>Option 1 – Basic Cover</strong> | N$${plN(ctInsRate('1'))}/day | Security deposit N$45,000.</div>
-      </div>
-      <!-- Option 2 -->
-      <div style="${OPT}background:#fff;${c.insurance_option==='2'?OPTON:''}">
-        ${chkBox(c.insurance_option==='2')}
-        <div style="font-size:11px;line-height:1.5;"><strong>Option 2 – Extended Cover</strong> | N$${plN(ctInsRate('2'))}/day | Security deposit N$30,000.</div>
-      </div>
-      <!-- Option 3 -->
-      <div style="${OPT}background:#fff;${c.insurance_option==='3'?OPTON:''}">
-        ${chkBox(c.insurance_option==='3')}
-        <div style="font-size:11px;line-height:1.5;"><strong>Option 3 – Premium Cover (zero excess on covered claims)</strong> | N$${plN(ctInsRate('3'))}/day | No excess on claims that fall within the cover.</div>
-      </div>
+      ${CT_INS_ORDER.filter(function(k){return !CT_INS[k].old||c.insurance_option===k;}).map(function(k){var o=CT_INS[k];return `
+      <div style="${OPT}background:#fff;${c.insurance_option===k?OPTON:''}">
+        ${chkBox(c.insurance_option===k)}
+        <div style="font-size:11px;line-height:1.5;"><strong>${o.t.replace(' — ',' – ')}</strong> | N$${plN(ctInsRate(k))}/day | ${o.old?'No excess on claims that fall within the cover.':o.dep?'Security deposit N$'+Number(o.dep).toLocaleString('en-US')+' | excess up to N$'+Number(o.exc).toLocaleString('en-US')+' per accident.':'No security deposit | no excess. Also covers the items marked ✱ in sections 3 and 5.'}</div>
+      </div>`;}).join('')}
     </div>
     <div>
       <!-- Windscreen add-on -->
@@ -12350,30 +12343,30 @@ function buildContractHTML(c,sigUrl){
       </div>
     </div>
   </div>
-  <div style="${NOTE}"><strong style="${NB}">Please note:</strong> whichever option you choose, some types of damage are not covered by any insurance. These are listed in sections 3 and 5 and are paid by the renter. Travel outside Namibia has its own deposit and rules (section 6.2).</div>
+  <div style="${NOTE}"><strong style="${NB}">Please note:</strong> the excess and the N$5,000 admin fee apply to each accident separately: two accidents in one rental are two claims, with two excesses and two admin fees. Some types of damage are not covered (sections 3 and 5), and any fault by the driver voids all cover (sections 4.5 and 5.2). Travel outside Namibia has its own deposit and rules (section 6.2).</div>
 
   ${ini()}
 
   <!-- 3. NOT COVERED -->
   <div style="${H2}margin-top:0;">3. What the insurance does not cover</div>
-  <div style="${P}">The following is not covered by any insurance option. If it happens, you pay the repair, replacement and recovery costs:</div>
+  <div style="${P}">The following is not covered by any insurance option, except the items marked <span style="color:#1f4e3d;font-weight:700;">✱</span>, which are covered with Option 4 – Super Plus Cover when they come from normal driving on permitted roads. If it happens, you pay the repair, replacement and recovery costs:</div>
   <div style="${COLS}">
     <div>• Windscreen – unless you took the Windscreen &amp; Tyre add-on<br>
-    • Side, rear and canopy windows<br>
-    • Side mirrors<br>
-    • Rims – any rim damage is charged at the OEM replacement price<br>
+    • Side, rear and canopy windows <span style="color:#1f4e3d;font-weight:700;">✱</span><br>
+    • Side mirrors <span style="color:#1f4e3d;font-weight:700;">✱</span><br>
+    • Rims – any rim damage is charged at the OEM replacement price <span style="color:#1f4e3d;font-weight:700;">✱</span><br>
     • Missing rims or tyres, or lost or stolen spare wheels – OEM replacement price<br>
     • Tyres beyond the add-on limit (1 tyre up to 21 days, 2 tyres for longer rentals)<br>
     • Steering damage from potholes, rocks, kerbs or off-road driving</div>
     <div>• Scratches from trees, branches, bush or other vegetation<br>
     • Sandblast or sandstorm damage to paint or glass<br>
-    • Single-vehicle accidents – rollovers, or hitting animals or objects<br>
+    
     • Hitting stationary objects – walls, poles, gates, trees, rocks<br>
     • Damage after a tyre blowout, loose wheel nuts, broken wheel studs or incorrect use of the jack<br>
-    ${ctCampingBooked()?'• Lost or damaged camping equipment<br>':''}
+    ${ctCampingBooked()?'• Lost or damaged camping equipment <span style="color:#1f4e3d;font-weight:700;">✱</span><br>':''}
     • Negligence or misuse of the vehicle (section 5.3)</div>
   </div>
-  <div style="font-size:12.5px;color:#666;margin-bottom:10px;">Section 5 gives the full details.</div>
+  <div style="font-size:12.5px;color:#666;margin-bottom:10px;"><strong>Misuse is never covered, whichever option you chose, including Super Plus Cover:</strong> off-road or bush driving, driving through bush or trees, standing, sitting or loading on the bonnet, roof, doors or rooftop tents, driving over rocks or other obstacles, hitting trees, poles, walls, rocks or any other object (including when reversing or parking, and inside national parks), and any accident in a rest camp, campsite or lodge or hotel grounds. You pay the full cost plus the N$5,000 admin fee. Section 5 gives the full details.</div>
 
   <!-- 4. SPEED LIMITS -->
   <div style="${H2}">4. Speed limits, traffic laws &amp; GPS</div>
@@ -12385,28 +12378,28 @@ function buildContractHTML(c,sigUrl){
       `<tr style="background:${i%2?'#f9f9f9':'#fff'}"><td style="padding:4px 10px;border-bottom:1px solid #eee;">${r[0]}</td><td style="padding:4px 10px;border-bottom:1px solid #eee;text-align:right;font-weight:700;">${r[1]}</td></tr>`
     ).join('')}
   </table>
-  <div style="${NOTE}"><strong style="${NB}">Speed and your insurance:</strong> speeding is the main cause of accidents and rollovers on Namibian roads. Our insurer monitors the vehicle's speed by GPS. If repeated speeding is detected, or the vehicle was speeding at the time of an accident, the insurer may cancel the insurance cover and reject the claim. You would then pay for the damage to the vehicle.</div>
+  <div style="${NOTE}"><strong style="${NB}">Speed and your insurance:</strong> speeding is the main cause of accidents and rollovers on Namibian roads. Our insurer checks the vehicle's speed by GPS after every accident. If the vehicle was speeding at the time of an accident, or repeated speeding is detected, all insurance cover is void and you pay the full cost of the damage.</div>
   <div style="${H3}">4.2 GPS tracking</div>
   <div style="${P}">• The vehicle records speed, location and route by GPS at all times. By signing, you agree to this.<br>
     • Our insurer has access to the GPS data and may use it when assessing a claim.<br>
     • Go Rent may share GPS data with insurers, law enforcement and courts.<br>
     • GPS data is the main evidence of the vehicle's speed and of entry into a No-Go area. You keep the right to dispute its accuracy.</div>
   <div style="${H3}">4.3 Namibian traffic laws</div>
-  <div style="${P}">Breaking a Namibian traffic law may void the insurance cover and may lead to further penalties. In particular: drive on the left at all times; seatbelts for everyone in the vehicle; no alcohol at all while driving (our rule is stricter than Namibian law); obey stop signs and red lights; no overtaking on blind rises, curves or with poor visibility; no phone use while driving, except hands-free; headlights on whenever you drive, day or night.</div>
+  <div style="${P}">Breaking a Namibian traffic law voids the insurance cover and may lead to further penalties. In particular: drive on the left at all times; seatbelts for everyone in the vehicle; no alcohol at all while driving (our rule is stricter than Namibian law); obey stop signs and red lights; no overtaking on blind rises, curves or with poor visibility; no phone use while driving, except hands-free; headlights on whenever you drive, day or night.</div>
   <div style="${H3}">4.4 Traffic fines</div>
   <div style="${P}">Traffic fines are paid by the renter. We add an admin fee of N$450 per fine for processing it.</div>
   <div style="${H3}">4.5 How insurance works in Southern Africa</div>
-  <div style="${P}">Vehicle insurance is not compulsory in Southern Africa, and many local vehicles have none.</div>
-  <div style="${NOTE}"><strong style="${NB}">Good to know:</strong> Namibian vehicle insurance covers collisions between two vehicles where both vehicles can be identified, on marked and maintained roads. It is narrower than the "fully comprehensive" or "all-inclusive" cover common in Europe. It does not cover single-vehicle incidents, rollovers, hitting animals or objects, getting stuck, choosing the wrong drive mode, negligence, or anything listed in sections 3 and 5.1, whichever option you choose. These costs are paid by the renter and are treated as negligence under section 5.3.</div>
+  <div style="${P}">Vehicle insurance is not compulsory in Southern Africa, and many local vehicles have none. No rental company in the region can offer fully comprehensive cover, whichever option you choose.</div>
+  <div style="${NOTE}"><strong style="${NB}">Insurance is for genuine accidents, not careless driving.</strong> Every accident is investigated by our insurer, using GPS data and the police report, to establish how it happened and whether it could have been avoided. <strong>Anything that shows the driver was at fault voids all insurance cover, whichever option you chose, including Super Plus Cover</strong>, and you pay the full cost of the damage, recovery, towing and loss of use. Fault includes driving after sunset outside towns, speeding or a speed unsuitable for the road, alcohol or drugs, phone use or other distraction, not keeping a safe following distance, careless driving, and any breach of this agreement. Where the insurer finds no fault, collisions with animals, rollovers and single-vehicle accidents are covered under your option, with the excess and admin fee in section 2.</div>
   ${ini()}
 
   <!-- 5. EXCLUSIONS DETAIL -->
   <div style="${H2}margin-top:0;">5. Exclusions &amp; your responsibilities</div>
   <div style="${H3}">5.1 Events not covered by insurance</div>
-  <div style="${P}">For the events below, you pay the full cost plus a once-off administration fee of N$5,000. "Replacement value" means what it costs Go Rent to replace the vehicle with an equivalent new or equivalent-condition vehicle, as set by an independent Namibian dealer at the time of the incident. A vehicle that has rolled or been written off is treated as a total loss, with no salvage value deducted.</div>
+  <div style="${P}">For the events below, you pay the full cost plus an administration fee of N$5,000 per incident, whichever option you chose (items marked <span style="color:#1f4e3d;font-weight:700;">✱</span> are covered with Option 4 – Super Plus Cover). "Replacement value" means what it costs Go Rent to replace the vehicle with an equivalent new or equivalent-condition vehicle, as set by an independent Namibian dealer at the time of the incident. A vehicle that has rolled or been written off is treated as a total loss, with no salvage value deducted.</div>
   <div style="${COLS}">
-    <div>• Vehicle overturned or written off – your share is 20% of the replacement value (not the full value), plus tow-in and admin fees<br>
-    • Rollovers, in any circumstances<br>
+    <div>
+    
     • Driving outside Namibia, or in prohibited areas, without written approval from Go Rent<br>
     • Driving after sunset outside towns, including driving to a lodge after dark<br>
     • Anything that happens after the agreed return date<br>
@@ -12421,21 +12414,21 @@ function buildContractHTML(c,sigUrl){
     • Theft or loss of personal belongings<br>
     • Interior damage beyond normal wear<br>
     • Driving with the rooftop tent open or partly open, or with its cover not properly fastened<br>
-    ${ctCampingBooked()?'• Loss of or damage to camping equipment<br>':''}
+    ${ctCampingBooked()?'• Loss of or damage to camping equipment <span style="color:#1f4e3d;font-weight:700;">✱</span><br>':''}
     • Gearbox or engine damage from incorrect operation<br>
-    • Underbody and body damage from rocks or off-road collisions<br>
+    • Underbody damage <span style="color:#1f4e3d;font-weight:700;">✱</span> – but never when caused by driving over rocks, stumps, ditches or off-road, which is negligence<br>• Body damage from off-road collisions<br>
     • Scratches and paint damage from trees, branches, thorns or bush<br>
     • Lost keys – N$6,500 plus any travel or courier costs<br>
     • Wrong fuel (e.g. petrol in a diesel) – this may also void the insurance cover<br>
     • Accidents in rest camps, campsites, or lodge or hotel grounds<br>
     • Any accident without a police report</div>
   </div>
-  <div style="background:#fafafa;border:1px dashed #bbb;border-radius:4px;padding:7px 10px;margin:4px 0 10px;font-size:12.5px;"><strong>Example:</strong> a single-vehicle accident causes N$20,000 of repairs. You pay the N$20,000 plus the N$5,000 admin fee, plus any towing.</div>
+  <div style="background:#fafafa;border:1px dashed #bbb;border-radius:4px;padding:7px 10px;margin:4px 0 10px;font-size:12.5px;"><strong>Example:</strong> you drive after sunset outside a town and hit a kudu; the repairs cost N$120,000. The cover is void, so you pay the N$120,000 plus the N$5,000 admin fee, plus any towing.</div>
 
-  <div style="${H3}">5.2 What may void the insurance</div>
-  <div style="${NOTE}"><strong style="${NB}">Please read this carefully:</strong> any one of the events below may void all insurance cover, including Premium Cover. If the cover is voided, you pay the full cost of any damage to the vehicle, including damage that is not connected to the event.</div>
+  <div style="${H3}">5.2 What voids the insurance</div>
+  <div style="${NOTE}"><strong style="${NB}">Please read this carefully:</strong> any one of the events below voids all insurance cover, whichever option you chose, including Super Plus Cover. You then pay the full cost of any damage to the vehicle, including damage that is not connected to the event.</div>
   <div style="${COLS}">
-    <div>• Repeated speeding above the contract limits in section 4.1 (monitored by our insurer through the vehicle's GPS)<br>
+    <div>• Speeding above the contract limits in section 4.1 at the time of an accident, or repeated speeding (checked by our insurer through the vehicle's GPS)<br>• An accident caused by the driver's fault: distraction or phone use, no safe following distance, careless driving<br>
     • Driving under the influence of alcohol or drugs, at any level<br>
     • Driving with an expired, suspended or unrecognised licence<br>
     • Driving on sand dunes, beaches, off-piste or unmarked tracks<br>
@@ -12452,18 +12445,19 @@ function buildContractHTML(c,sigUrl){
   </div>
 
   <div style="${H3}">5.3 Negligence</div>
-  <div style="${P}">Negligence is anything a reasonable person would see as careless, improper or against the manufacturer's guidelines. Costs caused by negligence are paid by the renter, whichever insurance option you chose. Examples:<br>
+  <div style="${P}">Negligence is anything a reasonable person would see as careless, improper or against the manufacturer's guidelines. Costs caused by negligence are never covered: they are paid by the renter in full, whichever insurance option you chose, including Super Plus Cover. Examples:<br>
     • driving with the rooftop tent open, not secured, or with its cover not properly fastened;<br>
     • standing, sitting or loading heavy items on the bonnet, roof, doors or tent;<br>
     • overloading the vehicle;<br>
     • commercial use, racing, timed events or off-road competitions;<br>
     • not checking tyre pressures for sand, gravel or tar;<br>
     • reversing into objects, trees, walls or buildings;<br>
+    • driving over rocks, stumps, ditches or other obstacles in the road instead of slowing down and driving around them – the vehicle is not a tank;<br>
     • driving through vegetation that scratches the paint or breaks mirrors;<br>
     • not following our handover advice on 4x4 use, tyre pressures or road conditions.</div>
 
   <div style="${H3}">5.4 Tyres, rims &amp; spare wheels</div>
-  <div style="${P}">Rims are not covered by any insurance option, including the Windscreen &amp; Tyre add-on. Rim damage, and any rim, tyre or spare wheel missing at return, is charged at the OEM replacement price per item, plus fitting, balancing and transport.<br>
+  <div style="${P}">Rims are covered only with Option 4 – Super Plus Cover, not by the other options or the Windscreen &amp; Tyre add-on. Rim damage, and any rim, tyre or spare wheel missing at return, is charged at the OEM replacement price per item, plus fitting, balancing and transport.<br>
     • If a tyre is damaged, stop safely and fix the puncture or fit the spare straight away.<br>
     • If you use the spare, buy a matching branded replacement tyre and let us know straight away.<br>
     • Both spare wheels are handed over present and locked. Please check daily that both are still on the vehicle and keep them locked. A spare wheel (rim and tyre) lost or stolen during the rental is not covered by insurance.</div>
@@ -12604,7 +12598,7 @@ function buildContractHTML(c,sigUrl){
   ${ini()}
   <div style="text-align:center;margin-top:16px;padding-top:10px;border-top:1px solid #ccc;font-size:13px;color:#777;">
     GO RENT 4X4 RENTALS AND TOURS CC · CC/2021/04371 · 6 Diehl Street, Windhoek, Namibia · www.4x4namibia.rentals · WhatsApp: +264 81 861 8085 / +264 81 858 1750<br>
-    <span style="font-size:11px;">Terms V6.12 (14 Dec 2026)</span>
+    <span style="font-size:11px;">Terms V6.13 (16 Dec 2026)</span>
   </div>
 </div>`;
 }
