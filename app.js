@@ -5752,8 +5752,8 @@ function loadDriverPrices(){
     var f=Number(v.driverFee), n=Number(v.driversFree);
     if(isFinite(f)&&f>=0) EXTRA_DRIVER_FEE=f; if(isFinite(n)&&n>=0) EXTRA_DRIVER_FREE=Math.floor(n);
     // insurance and add-on prices too (same Price list as the quotes in PilotDesktop)
-    if(v.ins)['1','2','3'].forEach(function(k){var r=Number(v.ins[k]);if(isFinite(r)&&r>=0&&CT_INS[k])CT_INS[k].rate=r;});
-    if(v.insB)['1','2','3'].forEach(function(k){var r=Number(v.insB[k]);if(isFinite(r)&&r>=0)CT_INS_B[k]=r;});
+    if(v.ins)['1','2','3','4','5'].forEach(function(k){var r=Number(v.ins[k]);if(isFinite(r)&&r>=0&&CT_INS[k])CT_INS[k].rate=r;});
+    if(v.insB)['1','2','3','4','5'].forEach(function(k){var r=Number(v.insB[k]);if(isFinite(r)&&r>=0)CT_INS_B[k]=r;});
     var t=Number(v.tyre);if(isFinite(t)&&t>=0)PL_TYRE=t;
   },function(){}); }catch(e){}
 }
