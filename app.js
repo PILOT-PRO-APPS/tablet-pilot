@@ -12318,7 +12318,7 @@ function buildContractHTML(c,sigUrl){
   <div style="${H2}">2. Insurance options &amp; security deposits
     <span style="float:right;font-size:12px;font-weight:700;background:#1f4e3d;color:#fff;padding:3px 10px;border-radius:3px;letter-spacing:.3px;">FOR OFFICE USE</span>
   </div>
-  <div style="${P}">One insurance option is compulsory; the prices are the same for both vehicle options. The excess is the most you pay for one accident where the insurer finds no fault, including collisions with animals, rollovers and single-vehicle accidents. The security deposit is held towards it: it is paid online through a secure Adumo payment link and refunded the same way within 7 days after return if there is no damage. If the excess is more than the deposit, the difference is invoiced.</div>
+  <div style="${P}">One insurance option is compulsory; the prices are the same for both vehicle options. The excess is the most you pay for one accident where the insurer finds no fault, including collisions with animals, rollovers and single-vehicle accidents. The security deposit is held towards it: it is paid online through a secure Adumo payment link and refunded through Adumo onto the same card you paid with, within 7 days after return if there is no damage. If the excess is more than the deposit, the difference is invoiced.</div>
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;background:#f4f9f6;border:1px solid #bcd3c6;border-radius:6px;padding:10px;">
     <div>
@@ -12417,7 +12417,7 @@ function buildContractHTML(c,sigUrl){
     ${ctCampingBooked()?'• Loss of or damage to camping equipment <span style="color:#1f4e3d;font-weight:700;">✱</span><br>':''}
     • Gearbox or engine damage from incorrect operation<br>
     • Underbody damage <span style="color:#1f4e3d;font-weight:700;">✱</span> – but never when caused by driving over rocks, stumps, ditches or off-road, which is negligence<br>• Body damage from off-road collisions<br>
-    • Scratches and paint damage from trees, branches, thorns or bush<br>
+    • Any damage from trees, branches, thorns or bush, including to the roof, rooftop tents, canopy, roof rack and paint – this is negligence, also with Super Plus Cover<br>
     • Lost keys – N$6,500 plus any travel or courier costs<br>
     • Wrong fuel (e.g. petrol in a diesel) – this may also void the insurance cover<br>
     • Accidents in rest camps, campsites, or lodge or hotel grounds<br>
@@ -12487,15 +12487,15 @@ function buildContractHTML(c,sigUrl){
     <strong>Permitted:</strong> Botswana (see the caution areas below). South Africa, with a written itinerary approved before departure. Zimbabwe, Victoria Falls area only, with prior written approval and only via Botswana: cross at the Kazungula border to Victoria Falls and return the same way.<br>
     <strong>Not permitted:</strong> Zambia, Angola, and any other country not approved by Go Rent in writing.</div>
   <div style="${H3}">6.2.1 Botswana – travel with caution</div>
-  <div style="${P}">These areas are permitted but demanding, with deep sand, heavy mud, water crossings, fragile salt pans and little or no phone signal: Central Kalahari Game Reserve (CKGR); Moremi Game Reserve / Okavango Delta; Savuti; Makgadikgadi Pans; Nxai Pans; cut lines and hunting areas without maintained roads. The No-Go rule in 6.1 does not apply here; the cross-border deposit (6.2.2) and breakdown rule (6.2.3) do.</div>
+  <div style="${P}">These areas are permitted but demanding, with deep sand, heavy mud, water crossings, fragile salt pans and little or no phone signal: Central Kalahari Game Reserve (CKGR); Moremi Game Reserve / Okavango Delta; Savuti; Makgadikgadi Pans; Nxai Pans; cut lines and hunting areas without maintained roads. The No-Go rule in 6.1 does not apply here; the cross-border deposit (6.2.2) and the breakdown and accident rule (6.2.3) do.</div>
   <div style="${H3}">6.2.2 Cross-border deposit</div>
   <div style="${P}">For any travel into Botswana or another country outside Namibia, an additional damage deposit of N$30,000 is required before departure. It is in addition to the deposit for your insurance option, and is refunded 7 days after return if there is no damage.</div>
-  <div style="${H3}">6.2.3 Breakdowns outside Namibia</div>
-  <div style="${P}">Our roadside assistance is available within Namibia only. Outside Namibia, phone signal is limited and help can take a long time to reach you, so we are unable to arrange recovery there. If the vehicle breaks down outside Namibia, the renter takes care of the following, at the renter's cost:<br>
+  <div style="${H3}">6.2.3 Breakdowns and accidents outside Namibia</div>
+  <div style="${P}">In Botswana and other approved countries, your insurance option covers the vehicle in the same way as in Namibia, with the same excess, admin fee and exclusions. Our roadside assistance, however, is available within Namibia only. Roads in Botswana are often in very poor condition, and in the rainy season flooding makes driving hard and very tough on the vehicles; phone signal is limited and help can take a long time to reach you, so we are unable to arrange recovery there. If the vehicle breaks down or is damaged in an accident outside Namibia, the renter takes care of the following, at the renter's cost, whichever insurance option was chosen (also with Super Plus Cover). The repair of accident damage itself is handled under your insurance option as set out in sections 2 to 5:<br>
     • arranging recovery and repair of the vehicle (please contact us first, and we will gladly advise and help where we can);<br>
     • if it cannot be repaired on site, bringing it to the nearest authorised Toyota dealer or back into Namibia, whichever is reasonably possible first;<br>
     • if it cannot be driven, the costs of returning it to Namibia, such as towing and recovery, cross-border transport, import/export documents, customs duties and third-party charges.<br>
-    We are unable to supply a replacement vehicle outside Namibia. Go Rent is not liable for any loss, cost or delay caused by a breakdown outside Namibia, including the loss of the remainder of your trip and the cost of your own travel back to Namibia.</div>
+    We are unable to supply a replacement vehicle outside Namibia. Go Rent is not liable for any loss, cost or delay caused by a breakdown or accident outside Namibia, including the loss of the remainder of your trip and the cost of your own travel back to Namibia.</div>
   <div style="${H3}">6.2.4 Third-party cover &amp; road permits</div>
   <div style="${P}">Namibian insurance does not automatically extend across borders. You need to buy any third-party insurance or road permit required by the country you enter (for example the cross-border charge at the Botswana or Zimbabwe border) before crossing. This is separate from the N$30,000 deposit and your insurance option. Go Rent is not responsible if you are turned back, fined or delayed at a border for not having the required cover or permit.<br>
     <span style="font-size:12px;color:#555;">Road conditions in these areas include deep sand, heavy mud in the wet season, corrugated gravel, severe potholes and water crossings. A high-clearance 4x4 and an experienced driver are essential, and a guided convoy is strongly recommended.</span></div>
@@ -12503,7 +12503,7 @@ function buildContractHTML(c,sigUrl){
 
   <!-- 7. FEES -->
   <div style="${H2}">7. Rental period, return &amp; fees</div>
-  <div style="${P}">Minimum rental period 5 days. Unlimited kilometres unless the quotation says otherwise. Security deposits are paid online through a secure Adumo payment link and refunded the same way. All rates include VAT.</div>
+  <div style="${P}">Minimum rental period 5 days. Unlimited kilometres unless the quotation says otherwise. Security deposits, including the cross-border deposit, are paid online through a secure Adumo payment link and refunded through Adumo onto the same card that was used to pay. All rates include VAT.</div>
   <div style="${H3}">7.1 Office &amp; return times</div>
   <div style="${P}">Office and return times are Monday to Friday 08:00 to 16:00, and Saturday 08:00 to 12:00. For Sundays, public holidays and after-hours returns, please make arrangements with us in advance. If the vehicle is not returned within the agreed time, an after-hours fee applies.</div>
   <div style="${H3}">7.2 Late return</div>
@@ -12522,7 +12522,7 @@ function buildContractHTML(c,sigUrl){
 
   <!-- 8. BREAKDOWNS -->
   <div style="${H2}">8. Breakdowns, towing &amp; roadside assistance</div>
-  <div style="${P}">Our vehicles are carefully serviced before every rental. Breakdowns are rare but can happen, especially in remote areas where help may take some time to arrive. Go Rent is not liable for any loss, inconvenience, extra expenses, missed connections, changed travel plans, accommodation costs or other direct or indirect costs caused by a breakdown. By signing, you accept this risk. Breakdowns outside Namibia are covered in section 6.2.3.<br>
+  <div style="${P}">Our vehicles are carefully serviced before every rental. Breakdowns are rare but can happen, especially in remote areas where help may take some time to arrive. Go Rent is not liable for any loss, inconvenience, extra expenses, missed connections, changed travel plans, accommodation costs or other direct or indirect costs caused by a breakdown. By signing, you accept this risk. Breakdowns and accidents outside Namibia are covered in section 6.2.3.<br>
     • In a breakdown, call Go Rent first. Please do not arrange your own towing or repairs.<br>
     • Only Go Rent-approved recovery companies may be used. Towing or repairs we have not approved may void the insurance cover.<br>
     • Never use the rental vehicle to tow or pull another vehicle or object.<br>
