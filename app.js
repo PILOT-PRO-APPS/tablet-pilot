@@ -5689,13 +5689,22 @@ async function captureDriverDoc(event,driverIdx,field){
 // Contract details: insurance dropdown + tick boxes (cross-border, windscreen & tyre). Prices = staff price list from 13 Oct 2026.
 // Owner 16 Dec 2026: four options, one price for both vehicles. Ids as in the Desktop APP: 1 Basic, 2 Extended, 4 Super, 5 Super Plus;
 // 3 = the old Premium Cover, only for bookings made before 16 Dec 2026. exc = the most the renter pays per accident.
-var CT_INS={'1':{t:'Option 1 — Basic Cover',rate:230,dep:45000,exc:90000},'2':{t:'Option 2 — Extended Cover',rate:320,dep:30000,exc:60000},'4':{t:'Option 3 — Super Cover',rate:420,dep:20000,exc:40000},'5':{t:'Option 4 — Super Plus Cover (worry-free)',rate:590,dep:0,exc:0},'3':{t:'Premium Cover (old terms, zero excess)',rate:490,dep:0,exc:0,old:true}};
-var CT_INS_ORDER=['1','2','4','5','3'];
+var CT_INS={'1':{t:'Option 1 — Basic Cover',rate:230,dep:45000,exc:90000},'2':{t:'Option 2 — Extended Cover',rate:320,dep:30000,exc:60000},'4':{t:'Option 3 — Super Cover',rate:420,dep:20000,exc:40000},'5':{t:'Option 4 — Super Plus Cover (worry-free)',rate:590,dep:0,exc:0},'3':{t:'Premium Cover (old terms, zero excess)',rate:490,dep:0,exc:0,old:true},
+  // Owner 17 Dec 2026, 2027 line-up (contract V7.0): new ids so bookings on the old terms keep theirs (4 and 5 above = old terms).
+  '6':{t:'Option 3 — Super Cover',rate:490,dep:0,exc:15000},
+  '7':{t:'Option 4 — Super PLUS Cover (worry-free)',h:'Option 4 – Super <strong>PLUS</strong> Cover (worry-free)',rate:775,dep:0,exc:0,tyre:true}};
+var CT_INS_ORDER=['1','2','4','5','3','6','7'];
+var CT_INS_ORDER_V7=['1','2','6','7'];
+var CT_TERMS_V7='V7.0 (17 Dec 2026)';
+// Contract version: V7.0 for quotes made on the 2027 terms (tablet_cover_info 'terms') or with the new options 6/7; else V6.13.
+function ctIsV7(c){return !!c&&(c.terms_v==='7'||/^[67]$/.test(String(c.insurance_option||'')));}
+// Super PLUS (7) includes the windscreen & tyre cover: shown as included, never charged.
+function ctTyreIncl(c){return !!c&&!!(CT_INS[String(c.insurance_option||'')]||{}).tyre;}
 // Add-on prices: follow the office Price list in PilotDesktop (app_settings.price_list); defaults = staff price list from 13 Oct 2026
 var PL_TYRE=180;
 // Classic Option (owner 14 Oct 2026): the 2.4 Hilux with soft-shell tents has its own, lower insurance
 // prices (Desktop APP price list: insB). Premium = 2.8 Hilux with hardshell tents (ins). Same deposits.
-var CT_INS_B={'1':230,'2':320,'3':415,'4':420,'5':590};   // same as CT_INS except the old Premium Cover
+var CT_INS_B={'1':230,'2':320,'3':415,'4':420,'5':590,'6':490,'7':775};   // same as CT_INS except the old Premium Cover
 function vehClassic(v){v=v||(co&&co.v)||{};return /^\s*2\.4/.test(String(v.desc||''));}
 // Owner 5 Nov 2026: insurance option and windscreen & tyre add-on come from the Desktop APP (tablet_cover_info): the booked
 // Pilot quote (option, add-on and the daily prices charged), else the booking. The tablet shows them and cannot change them.
@@ -5708,13 +5717,14 @@ async function loadCover(ids){
 function ctInsRate(k,v){var cv=coverOf(v);
   if(cv&&cv.src==='quote'){if(String(cv.ins)===String(k)&&+cv.ins_day>0)return +cv.ins_day;if(cv.model)return cv.model==='budget'?CT_INS_B[k]:(CT_INS[k]&&CT_INS[k].rate);}
   return vehClassic(v)?CT_INS_B[k]:(CT_INS[k]&&CT_INS[k].rate);}
-function ctTyreRate(v){var cv=coverOf(v);return cv&&cv.src==='quote'&&+cv.tyre_day>0?+cv.tyre_day:PL_TYRE;}
+function ctTyreRate(v){var cv=coverOf(v);if(cv&&CT_INS[String(cv.ins)]&&CT_INS[String(cv.ins)].tyre)return 0;return cv&&cv.src==='quote'&&+cv.tyre_day>0?+cv.tyre_day:PL_TYRE;}
 // Put the Desktop's cover on the contract (never on one already signed). Nothing from the Desktop = nothing chosen.
 function ctCoverApply(c){
   c=c||(co.contract=co.contract||{});if(co&&co.contractSigned)return c;
   var cv=coverOf();
-  c.insurance_option=cv&&/^[1-5]$/.test(String(cv.ins||''))?String(cv.ins):null;
-  if(cv&&(cv.tyre===true||cv.tyre===false))c.addon_windscreen=cv.tyre;else delete c.addon_windscreen;
+  c.insurance_option=cv&&/^[1-7]$/.test(String(cv.ins||''))?String(cv.ins):null;
+  if(cv&&(cv.terms==='2027'||/^[67]$/.test(String(cv.ins||''))))c.terms_v='7';else delete c.terms_v;
+  if(ctTyreIncl(c))c.addon_windscreen=true;else if(cv&&(cv.tyre===true||cv.tyre===false))c.addon_windscreen=cv.tyre;else delete c.addon_windscreen;
   c.deposit_amount=c.insurance_option&&CT_INS[c.insurance_option]?CT_INS[c.insurance_option].dep:null;
   c.cover_src=cv&&cv.src?(cv.src==='quote'?'quote '+(cv.quote_no||''):'booking'):null;
   return c;
@@ -5726,7 +5736,7 @@ function ctCoverHTML(){
     +'<div style="font-size:12px;font-weight:800;color:var(--g5);text-transform:uppercase;letter-spacing:.4px;">🛡 Insurance &amp; cover — from the Desktop APP</div>';
   h+='<div style="font-size:16px;font-weight:900;margin-top:4px;color:'+(c.insurance_option?'var(--tx)':'var(--g5)')+';">'+(c.insurance_option?_bx(nm)+' · N$'+plN(ctInsRate(c.insurance_option))+'/day':'Insurance: not filled in on the Desktop APP')+'</div>';
   h+='<div id="ct-aws" style="font-size:15px;font-weight:800;margin-top:3px;color:'+(c.addon_windscreen===true||c.addon_windscreen===false?'var(--tx)':'var(--g5)')+';">🛞 Windscreen &amp; tyre: '
-    +(c.addon_windscreen===true?'Yes · N$'+plN(ctTyreRate())+'/day × '+days+' = '+ctMoney(ctTyreRate()*days):c.addon_windscreen===false?'No':'not filled in on the Desktop APP')+'</div>';
+    +(ctTyreIncl(c)?'Included with Super PLUS Cover':c.addon_windscreen===true?'Yes · N$'+plN(ctTyreRate())+'/day × '+days+' = '+ctMoney(ctTyreRate()*days):c.addon_windscreen===false?'No':'not filled in on the Desktop APP')+'</div>';
   h+=_set?'<div style="font-size:12px;color:var(--g5);margin-top:4px;">As booked and paid'+(cv.src==='quote'?' (quote '+_bx(cv.quote_no||'')+')':'')+'. Changes are made by the office in the Desktop APP.</div>'
        :'';
   if(!_set)h+='<div style="font-size:12px;color:var(--g5);margin-top:4px;">Not filled in on the Desktop APP booking — for information only, the office keeps track of the cover. You can carry on.</div>';
@@ -5752,8 +5762,8 @@ function loadDriverPrices(){
     var f=Number(v.driverFee), n=Number(v.driversFree);
     if(isFinite(f)&&f>=0) EXTRA_DRIVER_FEE=f; if(isFinite(n)&&n>=0) EXTRA_DRIVER_FREE=Math.floor(n);
     // insurance and add-on prices too (same Price list as the quotes in PilotDesktop)
-    if(v.ins)['1','2','3','4','5'].forEach(function(k){var r=Number(v.ins[k]);if(isFinite(r)&&r>=0&&CT_INS[k])CT_INS[k].rate=r;});
-    if(v.insB)['1','2','3','4','5'].forEach(function(k){var r=Number(v.insB[k]);if(isFinite(r)&&r>=0)CT_INS_B[k]=r;});
+    if(v.ins)['1','2','3','4','5','6','7'].forEach(function(k){var r=Number(v.ins[k]);if(isFinite(r)&&r>=0&&CT_INS[k])CT_INS[k].rate=r;});
+    if(v.insB)['1','2','3','4','5','6','7'].forEach(function(k){var r=Number(v.insB[k]);if(isFinite(r)&&r>=0)CT_INS_B[k]=r;});
     var t=Number(v.tyre);if(isFinite(t)&&t>=0)PL_TYRE=t;
   },function(){}); }catch(e){}
 }
@@ -8651,8 +8661,8 @@ function handoverWAText(){
   L.push('Fuel: FULL tank of DIESEL at departure. DIESEL ONLY. Please bring the vehicle back FILLED UP COMPLETELY - fill up just before you return, we check the fuel again at the return. If not completely full, a N$250 fee plus the fuel needed is charged.');
   if(co.v.xb||c.cross_border)L.push('Cross-border: '+(co.v.xb||c.cross_border)+'. Zimbabwe: Victoria Falls only, with our written approval, via Botswana (Kazungula border). Zambia, Angola and other countries are not allowed. After a breakdown or accident outside Namibia you arrange the recovery; whether the insurer pays for it depends on the cause and who caused the accident. If it pays, the excess of your cover and the N$5,000 admin fee apply; anything it does not cover is your cost. Buy the third-party cover / road permit at the border.');
   L.push('','Please remember:',
-    '- Please keep to the Go Rent speed limits (GPS tracked): speeding is the main cause of accidents and rollovers on our roads. A few km/h over does not cancel your insurance, but after an accident the insurance company may cancel the cover if you were speeding.',
-    '- No-Go areas (contract 6.1), incl. driving on any beach: N$30,000 penalty and all insurance cancelled.',
+    '- Please keep to the Go Rent speed limits (GPS tracked): speeding is the main cause of accidents and rollovers on our roads. After every accident the insurer checks the GPS: speeding at the time voids all insurance cover, and you pay the full cost.',
+    '- No-Go areas (contract 6.1), incl. driving on any beach: all insurance cancelled, and you pay the full cost of any damage, recovery and towing.',
     '- No driving after sunset outside towns.',
     '- Any accident or damage: call us first and get a police report within 24 hours.',
     '- Want to extend? Ask at least 2 days before your return date.');
@@ -12161,6 +12171,460 @@ var GR_SIG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAABxCAYAAACayNcdAA
 // Go Rent 4x4 logo (contract letterhead, reports) — new logo 1 Dec 2026
 var GR_LOGO='data:image/jpeg;base64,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';
 function buildContractHTML(c,sigUrl){
+  // Owner 17 Dec 2026: the 2027 insurance line-up (V7.0). Bookings made on the old terms sign V6.13 (frozen copy below).
+  if(!ctIsV7(c)) return buildContractHTML_V613(c,sigUrl);
+  // "INITIAL HERE" — one per page of the paper agreement, with the client's initials once signed
+  const ini=()=>`<div style="display:flex;justify-content:flex-end;margin:6px 0 14px;"><div style="border:1.5px solid #111;border-radius:4px;min-width:120px;height:46px;padding:2px 8px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;">
+      <span style="font-size:10px;font-weight:800;color:#111;letter-spacing:.4px;">INITIAL HERE</span>
+      ${c.client_initials_url?`<img src="${c.client_initials_url}" alt="Renter initials" style="max-height:40px;max-width:90px;display:block;">`:''}</div></div>`;
+  const fD=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'';
+  const fDT=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',hourCycle:'h23',hour:'2-digit',minute:'2-digit'}):'';
+  const days=c.total_days||0;
+
+  // Tyre cover: 1 tyre up to 21 days, 2 tyres for longer rentals (owner 16 Oct 2026; was 14)
+  const tyreCover = days>21 ? '2 tyres per rental' : '1 tyre per rental';
+
+  // Blank field box
+  const box=(label,val,w='100%',h='32px')=>`
+    <div style="display:inline-block;width:${w};vertical-align:top;padding:0 4px 6px 0;">
+      <div style="font-size:13px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px;">${label}</div>
+      <div style="min-height:${h};border:1px solid #bbb;border-radius:3px;padding:5px 8px;font-size:14px;color:#111;background:#fff;font-weight:${val?'600':'400'};color:${val?'#111':'#999'};">${val||''}</div>
+    </div>`;
+
+  const chkBox=(checked)=>`<span style="display:inline-block;flex-shrink:0;min-width:13px;width:13px;height:13px;border:1.5px solid #555;border-radius:2px;margin-right:6px;vertical-align:middle;background:${checked?'#111':'#fff'};position:relative;">${checked?'<span style="position:absolute;top:-2px;left:1px;color:#fff;font-size:14px;font-weight:900;">✓</span>':''}</span>`;
+
+  // Additional drivers — from co.drivers array (skip index 0 = primary) + manual entries
+  const addlDrivers = (()=>{
+    const drivers = (typeof co!=='undefined'&&co.drivers)||[];
+    const addl = drivers.slice(1); // skip primary
+    const rows = [];
+    // Up to 4 additional drivers
+    for(let i=0;i<4;i++){
+      const d = addl[i]||null;
+      rows.push(`
+        <div style="display:grid;grid-template-columns:2fr 1.5fr 1.5fr;gap:0;margin-bottom:4px;border:1px solid #ccc;border-radius:3px;overflow:hidden;">
+          <div style="padding:6px 8px;border-right:1px solid #ccc;font-size:14px;">
+            <div style="font-size:13px;color:#888;font-weight:600;text-transform:uppercase;margin-bottom:2px;">Additional Driver ${i+1} — Full Name</div>
+            <div style="color:${(d&&d.name)?'#111':'#ccc'};font-weight:${(d&&d.name)?'600':'400'}">${(d&&d.name)||''}</div>
+          </div>
+          <div style="padding:6px 8px;border-right:1px solid #ccc;font-size:14px;">
+            <div style="font-size:13px;color:#888;font-weight:600;text-transform:uppercase;margin-bottom:2px;">Date of Birth / Nationality</div>
+            <div style="color:${((d&&d.dob)||(d&&d.nationality))?'#111':'#ccc'}">${[(d&&d.dob),(d&&d.nationality)].filter(Boolean).join(' / ')||''}</div>
+          </div>
+          <div style="padding:6px 8px;font-size:14px;">
+            <div style="font-size:13px;color:#888;font-weight:600;text-transform:uppercase;margin-bottom:2px;">Licence # / Expiry</div>
+            <div style="color:${((d&&d.licNo)||(d&&d.licExpiry))?'#111':'#ccc'}">${[(d&&d.licNo),(d&&d.licExpiry)].filter(Boolean).join(' / ')||''}</div>
+          </div>
+        </div>`);
+    }
+    return rows.join('');
+  })();
+
+  // Soft wording V6.11 (owner 5 Nov 2026): same rules, calmer tone.
+  // V7.0 (owner 17 Dec 2026): 2027 insurance line-up. Super N$490, no deposit, excess up to N$15,000. Super PLUS N$775 with the
+  // windscreen & tyre cover included. Rollovers, animal collisions and single-vehicle accidents are covered only with Super PLUS.
+  // Undercarriage (✱) never when caused by rocks, stumps, ditches or off-road. ✱ items in 5.1 match section 3. Office hours Mon–Fri
+  // 07:30–16:00, weekends by prior arrangement. Minimum rental 5 days, 7 days from 1 July to 14 November.
+  // V6.12 (owner 14 Dec 2026): new cancellation rule in 7.7 (30 days or more before pick-up = full refund; less = 50% of what was paid).
+  // Matches the full terms PDF desktop-pilot.netlify.app/docs/GoRent-Full-Terms-and-Conditions-2026.pdf (= GR-Full_Termsv6.12.pdf).
+  const H2='font-size:15px;font-weight:800;color:#1f4e3d;border-bottom:2px solid #1f4e3d;padding-bottom:3px;margin:16px 0 8px;';
+  const H3='font-size:13.5px;font-weight:700;margin:10px 0 2px;';
+  const P='font-size:13px;color:#222;line-height:1.6;margin-bottom:8px;';
+  const NOTE='background:#f6f6f2;border:1px solid #d8d8cc;border-radius:4px;padding:8px 12px;margin:6px 0 10px;font-size:13px;line-height:1.55;';
+  const NB='color:#1f4e3d;';
+  const COLS='display:grid;grid-template-columns:1fr 1fr;gap:0 18px;font-size:13px;line-height:1.6;margin-bottom:8px;';
+  const LBL='font-size:13px;color:#888;font-weight:600;text-transform:uppercase;margin-bottom:2px;';
+  const OPT='display:flex;align-items:flex-start;gap:6px;padding:7px 8px;margin-bottom:5px;border:1px solid #ccc;border-radius:4px;';
+  const OPTON='background:#f0f9f4;border-color:#1e8449;';
+
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:11.5px;color:#111;line-height:1.55;max-width:780px;margin:0 auto;background:#fff;">
+
+  <!-- LETTERHEAD -->
+  <div style="display:flex;align-items:flex-start;gap:14px;border-bottom:2px solid #1f4e3d;padding-bottom:12px;margin-bottom:12px;">
+    <img src="${GR_LOGO}" alt="Go Rent 4x4 Rentals and Tours" style="width:100px;height:auto;flex-shrink:0;">
+    <div style="flex:1;">
+      <div style="font-size:18px;font-weight:900;letter-spacing:-.3px;line-height:1;">GO RENT 4X4 RENTALS AND TOURS CC</div>
+      <div style="font-size:13px;color:#555;margin-top:3px;">Reg. No: CC/2021/04371 | 6 Diehl Street, Windhoek, Namibia | WhatsApp: +264 81 861 8085 / +264 81 858 1750 | www.4x4namibia.rentals</div>
+      <div style="font-size:15px;font-weight:700;margin-top:6px;color:#1f4e3d;">Vehicle Rental Agreement &amp; Terms and Conditions</div>
+    </div>
+  </div>
+
+  <div style="background:#f1f6f3;border-left:4px solid #1f4e3d;padding:9px 12px;margin:0 0 12px;font-size:13px;line-height:1.55;">Welcome to Go Rent. This agreement sets out how the rental works, what the insurance covers and what it does not, so that you know where you stand before you set off. Most of the rules come from our insurers and from Namibian law. Please read it carefully, and ask us about anything that is unclear before you sign. Once signed, it is binding on you and on Go Rent.</div>
+
+  <!-- 1. PARTIES -->
+  <div style="${H2}margin-top:0;">1. Parties &amp; vehicle details</div>
+  <div style="${H3}">1.1 Rental company</div>
+  <div style="${P}">GO RENT 4X4 RENTALS AND TOURS CC ("Go Rent", "GR", "we"), a registered Namibian closed corporation (CC/2021/04371).</div>
+  <div style="${H3}">1.2 The renter</div>
+  <div style="${P}">The person who signs this agreement ("you", "the Renter") is responsible for:<br>
+    • paying all rental fees, insurance fees, penalties and fines;<br>
+    • following this agreement, including the speed limits and area rules;<br>
+    • the additional drivers and passengers. What they do in or with the vehicle is your responsibility.<br>
+    <strong>Drivers:</strong> minimum age 23, with a licence held for at least 1 year. There is no extra charge for younger drivers. If your licence is not in English, you also need a valid International Driving Permit (IDP); copies cannot be accepted.</div>
+
+  <div style="${H3}margin-bottom:6px;">1.3 Client information</div>
+  <div style="border:1px solid #ccc;border-radius:4px;overflow:hidden;margin-bottom:10px;">
+    <div style="display:grid;grid-template-columns:2fr 1fr 1.2fr 1.2fr;border-bottom:1px solid #ccc;">
+      ${['Full Name','Date of Birth','Nationality','Passport Number'].map((l,i)=>{
+        const vals=[c.client_name,c.client_dob,c.client_nationality,c.client_passport];
+        return `<div style="padding:7px 8px;${i<3?'border-right:1px solid #ccc;':''}">
+          <div style="${LBL}">${l}</div>
+          <div style="font-size:14px;font-weight:600;color:#111;min-height:18px;">${vals[i]||''}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;">
+      <div style="padding:7px 8px;border-right:1px solid #ccc;">
+        <div style="${LBL}">Passport Expiry</div>
+        <div style="font-size:14px;font-weight:600;color:#111;min-height:18px;">${c.client_passport_expiry||''}</div>
+      </div>
+      <div style="padding:7px 8px;border-right:1px solid #ccc;">
+        <div style="${LBL}">Driver's Licence #</div>
+        <div style="font-size:14px;font-weight:600;color:#111;min-height:18px;">${c.client_licence||''}</div>
+      </div>
+      <div style="padding:7px 8px;">
+        <div style="${LBL}">Licence Expiry Date</div>
+        <div style="font-size:14px;font-weight:600;color:#111;min-height:18px;">${c.client_licence_expiry||''}</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="${H3}margin-bottom:6px;">1.4 Vehicle information</div>
+  <div style="border:1px solid #ccc;border-radius:4px;overflow:hidden;margin-bottom:8px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid #ccc;">
+      ${[['Go Rent Fleet Number',c.fleet_no],['Vehicle Registration',c.vehicle_reg],['Total Rental Days',days?(days+' days'):'']].map(([l,v],i)=>
+        `<div style="padding:7px 8px;${i<2?'border-right:1px solid #ccc;':''}"><div style="${LBL}">${l}</div><div style="font-size:14px;font-weight:600;min-height:18px;">${v||''}</div></div>`
+      ).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid #ccc;">
+      ${[['Rental FROM Date',fD(c.pickup_date)],['Time',c.pickup_time||'08:00'],['Location',c.pickup_location||'Go Rent Office, 6 Diehl Str, Windhoek']].map(([l,v],i)=>
+        `<div style="padding:7px 8px;${i<2?'border-right:1px solid #ccc;':''}"><div style="${LBL}">${l}</div><div style="font-size:14px;font-weight:600;min-height:18px;">${v||''}</div></div>`
+      ).join('')}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;">
+      ${[['Rental TO Date',fD(c.return_date)],['Time',c.return_time||'08:00'],['Location',c.return_location||'Go Rent Office, 6 Diehl Str, Windhoek']].map(([l,v],i)=>
+        `<div style="padding:7px 8px;${i<2?'border-right:1px solid #ccc;':''}"><div style="${LBL}">${l}</div><div style="font-size:14px;font-weight:600;min-height:18px;">${v||''}</div></div>`
+      ).join('')}
+    </div>
+  </div>
+  <div style="${P}">The vehicle remains the property of Go Rent at all times. If this agreement is seriously breached, Go Rent may take the vehicle back immediately.</div>
+
+  <div style="${H3}">1.5 Additional drivers</div>
+  <div style="${P}">
+    Only you and the drivers listed below may drive the vehicle. Each driver must show a valid licence at pick-up. You remain responsible if an additional driver breaks the rules of this agreement.<br>
+    ${(c.extra_driver_fee!==undefined&&c.extra_driver_count&&c.extra_driver_fee===c.extra_driver_count*280)?'Go Rent charges <strong>N$280.00 per additional driver</strong> (once-off fee per rental period), payable at vehicle collection.':(EXTRA_DRIVER_FREE?(EXTRA_DRIVER_FREE===1?'The first additional driver is <strong>free</strong>. ':'The first '+EXTRA_DRIVER_FREE+' additional drivers are <strong>free</strong>. '):'')+'Each '+(EXTRA_DRIVER_FREE?'further ':'')+'additional driver costs a once-off <strong>admin fee of N$'+EXTRA_DRIVER_FEE+'.00</strong>, payable at collection.'}
+  </div>
+  ${addlDrivers}
+  ${(function(){
+    var n=0,paid=false,fee=null;
+    try{n=(c.extra_driver_count!==undefined)?c.extra_driver_count:extraDriverCount();paid=c.extra_driver_paid===true;fee=(c.extra_driver_fee!==undefined)?Number(c.extra_driver_fee):null;}catch(e){}
+    if(!n)return '';
+    // Contracts signed before 9 Oct 2026 stored N$280 × every extra driver; keep showing what was signed.
+    var old=fee!==null&&fee===n*280&&fee>0;
+    var k=old?n:Math.max(0,n-EXTRA_DRIVER_FREE), unit=old?280:EXTRA_DRIVER_FEE, amt=fee!==null?fee:k*unit;
+    if(!amt)return '<div style="margin-top:6px;padding:8px 10px;border:1px solid #145c30;border-radius:4px;background:#f2f9f4;font-size:13px;"><strong>Additional driver fee:</strong> none — the first additional driver is free.</div>';
+    var tot='N$ '+amt.toFixed(2);
+    return '<div style="margin-top:6px;padding:8px 10px;border:1px solid #145c30;border-radius:4px;background:#f2f9f4;font-size:13px;">'
+      +'<strong>Additional driver fee:</strong> '+(old?'':'first driver free, ')+k+' × N$'+unit+'.00 = <strong>'+tot+'</strong> (once-off) — '
+      +(paid?'<span style="color:#145c30;font-weight:700;">received at collection</span>':'<span style="color:#b91c1c;font-weight:700;">payable at collection</span>')
+      +'</div>';
+  })()}
+
+  <!-- 2. INSURANCE -->
+  <div style="${H2}">2. Insurance options &amp; security deposits
+    <span style="float:right;font-size:12px;font-weight:700;background:#1f4e3d;color:#fff;padding:3px 10px;border-radius:3px;letter-spacing:.3px;">FOR OFFICE USE</span>
+  </div>
+  <div style="${P}">One insurance option is compulsory; the prices are the same for both vehicle options. The excess is the most you pay for one accident where the insurer finds no fault. <strong>Rollovers, collisions with animals and single-vehicle accidents are covered only with Option 4 – Super <strong>PLUS</strong> Cover</strong>; with Options 1 to 3 you pay the full cost of these accidents (section 4.5). Options 1 and 2 have a security deposit, which is held towards the excess: it is paid online through a secure Adumo payment link and refunded through Adumo onto the same card you paid with, within 7 days after return if there is no damage. If the excess is more than the deposit, the difference is invoiced. Option 3 has no security deposit: any excess is invoiced after the accident.</div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;background:#f4f9f6;border:1px solid #bcd3c6;border-radius:6px;padding:10px;">
+    <div>
+      ${CT_INS_ORDER_V7.map(function(k){var o=CT_INS[k];return `
+      <div style="${OPT}background:#fff;${c.insurance_option===k?OPTON:''}">
+        ${chkBox(c.insurance_option===k)}
+        <div style="font-size:11px;line-height:1.5;"><strong>${o.h||o.t.replace(' — ',' – ')}</strong> | N$${plN(ctInsRate(k))}/day | ${o.exc?(o.dep?'Security deposit N$'+Number(o.dep).toLocaleString('en-US'):'No security deposit')+' | excess up to N$'+Number(o.exc).toLocaleString('en-US')+' per accident'+(o.dep?'.':', invoiced after the accident.'):'No security deposit | no excess | <strong>Windscreen &amp; Tyre Cover included</strong>. Also covers rollovers, collisions with animals and single-vehicle accidents, and the items marked ✱ in sections 3 and 5.'}</div>
+      </div>`;}).join('')}
+    </div>
+    <div>
+      <!-- Windscreen add-on -->
+      <div style="${OPT}background:#fff;${(c.addon_windscreen||ctTyreIncl(c))?OPTON:''}">
+        ${chkBox(!!c.addon_windscreen||ctTyreIncl(c))}
+        <div style="font-size:11px;line-height:1.5;"><strong>Add-on – Windscreen &amp; Tyre Cover</strong> ${ctTyreIncl(c)?'| <strong>included with Super PLUS Cover</strong>':'(optional with Options 1 to 3) | N$'+plN(ctTyreRate())+'/day'} | Covers 1 windscreen per rental and <strong>${tyreCover}</strong> (1 tyre for rentals up to 21 days, 2 tyres for longer rentals). Rims are not included in it.</div>
+      </div>
+      <!-- Cross-border -->
+      <div style="${OPT}background:#fff;${c.cross_border?OPTON:''}">
+        ${chkBox(!!c.cross_border_deposit)}
+        <div style="font-size:11px;line-height:1.5;"><strong>Remote collection &amp; cross-border deposit (N$30,000.00) received</strong>
+        ${c.cross_border?`<br><span style="color:#1e8449;font-weight:700;">✓ Authorised: ${c.cross_border}</span>`:''}
+        <br><span style="font-size:10px;color:#555;">Only if applicable – see section 6.2.2.</span></div>
+      </div>
+    </div>
+  </div>
+  <div style="${NOTE}"><strong style="${NB}">Please note:</strong> the excess and the N$5,000 admin fee apply to each accident separately: two accidents in one rental are two claims, with two excesses and two admin fees. Some types of damage are not covered (sections 3 and 5), and any fault by the driver voids all cover (sections 4.5 and 5.2). Travel outside Namibia has its own deposit and rules (section 6.2).</div>
+
+  ${ini()}
+
+  <!-- 3. NOT COVERED -->
+  <div style="${H2}margin-top:0;">3. What the insurance does not cover</div>
+  <div style="${P}">The following is not covered by any insurance option, except the items marked <span style="color:#1f4e3d;font-weight:700;">✱</span>, which are covered with Option 4 – Super <strong>PLUS</strong> Cover when they come from normal driving on permitted roads. If it happens, you pay the repair, replacement and recovery costs:</div>
+  <div style="${COLS}">
+    <div>• Rollovers, collisions with animals and single-vehicle accidents <span style="color:#1f4e3d;font-weight:700;">✱</span> (section 4.5)<br>
+    • Windscreen – unless you took the Windscreen &amp; Tyre add-on or Super <strong>PLUS</strong> Cover (it includes the add-on)<br>
+    • Side, rear and canopy windows <span style="color:#1f4e3d;font-weight:700;">✱</span><br>
+    • Side mirrors <span style="color:#1f4e3d;font-weight:700;">✱</span><br>
+    • Rims – any rim damage is charged at the OEM replacement price <span style="color:#1f4e3d;font-weight:700;">✱</span><br>
+    • Missing rims or tyres, or lost or stolen spare wheels – OEM replacement price<br>
+    • Tyres beyond the add-on limit (1 tyre up to 21 days, 2 tyres for longer rentals), also with Super <strong>PLUS</strong> Cover</div>
+    <div>• Undercarriage damage <span style="color:#1f4e3d;font-weight:700;">✱</span> – never when caused by driving over rocks, stumps, ditches or off-road, which is negligence<br>
+    • Steering damage from potholes, rocks, kerbs or off-road driving<br>
+    • Scratches from trees, branches, bush or other vegetation<br>
+    • Sandblast or sandstorm damage to paint or glass<br>
+    
+    • Hitting stationary objects – walls, poles, gates, trees, rocks<br>
+    • Damage after a tyre blowout, loose wheel nuts, broken wheel studs or incorrect use of the jack<br>
+    ${ctCampingBooked()?'• Lost or damaged camping equipment <span style="color:#1f4e3d;font-weight:700;">✱</span><br>':''}
+    • Negligence or misuse of the vehicle (section 5.3)</div>
+  </div>
+  <div style="font-size:12.5px;color:#666;margin-bottom:10px;"><strong>Negligence and misuse are never covered, whichever option you chose, including Super <strong>PLUS</strong> Cover:</strong> off-road or bush driving, driving through bush or trees, standing, sitting or loading on the bonnet, roof, doors or rooftop tents, driving over rocks or other obstacles, hitting trees, poles, walls, rocks or any other object (including when reversing or parking, and inside national parks), and any accident in a rest camp, campsite or lodge or hotel grounds. You pay the full cost plus the N$5,000 admin fee. Section 5 gives the full details.</div>
+
+  <!-- 4. SPEED LIMITS -->
+  <div style="${H2}">4. Speed limits, traffic laws &amp; GPS</div>
+  <div style="${H3}">4.1 Go Rent contract speed limits</div>
+  <div style="${P}">These limits are part of our insurance conditions and apply even where road signs allow a higher speed.</div>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px;">
+    <tr style="background:#1f4e3d;color:#fff;"><th style="padding:5px 10px;text-align:left;font-weight:700;">Road type</th><th style="padding:5px 10px;text-align:right;font-weight:700;">Limit</th></tr>
+    ${[['Town / built-up area','60 km/h'],['Gravel road – good condition','80 km/h'],['Gravel road – corrugated or poor condition','60 km/h'],['National tarred highway','120 km/h'],['Safari / 8-seater','100 km/h'],['4x4 High Range (off-road)','60 km/h'],['4x4 Low Range (off-road)','10 km/h'],['National parks','40 km/h']].map((r,i)=>
+      `<tr style="background:${i%2?'#f9f9f9':'#fff'}"><td style="padding:4px 10px;border-bottom:1px solid #eee;">${r[0]}</td><td style="padding:4px 10px;border-bottom:1px solid #eee;text-align:right;font-weight:700;">${r[1]}</td></tr>`
+    ).join('')}
+  </table>
+  <div style="${NOTE}"><strong style="${NB}">Speed and your insurance:</strong> speeding is the main cause of accidents and rollovers on Namibian roads. Our insurer checks the vehicle's speed by GPS after every accident. If the vehicle was speeding at the time of an accident, or repeated speeding is detected, all insurance cover is void and you pay the full cost of the damage.</div>
+  <div style="${H3}">4.2 GPS tracking</div>
+  <div style="${P}">• The vehicle records speed, location and route by GPS at all times. By signing, you agree to this.<br>
+    • Our insurer has access to the GPS data and may use it when assessing a claim.<br>
+    • Go Rent may share GPS data with insurers, law enforcement and courts.<br>
+    • GPS data is the main evidence of the vehicle's speed and of entry into a No-Go area. You keep the right to dispute its accuracy.</div>
+  <div style="${H3}">4.3 Namibian traffic laws</div>
+  <div style="${P}">Breaking a Namibian traffic law voids the insurance cover and may lead to further penalties. In particular: drive on the left at all times; seatbelts for everyone in the vehicle; no alcohol at all while driving (our rule is stricter than Namibian law); obey stop signs and red lights; no overtaking on blind rises, curves or with poor visibility; no phone use while driving, except hands-free; headlights on whenever you drive, day or night.</div>
+  <div style="${H3}">4.4 Traffic fines</div>
+  <div style="${P}">Traffic fines are paid by the renter. We add an admin fee of N$450 per fine for processing it.</div>
+  <div style="${H3}">4.5 How insurance works in Southern Africa</div>
+  <div style="${P}">Vehicle insurance is not compulsory in Southern Africa, and many local vehicles have none. No rental company in the region can offer fully comprehensive cover, whichever option you choose.</div>
+  <div style="${NOTE}"><strong style="${NB}">Insurance is for genuine accidents, not careless driving.</strong> Every accident is investigated by our insurer, using GPS data and the police report, to establish how it happened and whether it could have been avoided. <strong>Anything that shows the driver was at fault voids all insurance cover, whichever option you chose, including Super <strong>PLUS</strong> Cover</strong>, and you pay the full cost of the damage, recovery, towing and loss of use. Fault includes driving after sunset outside towns, speeding or a speed unsuitable for the road, alcohol or drugs, phone use or other distraction, not keeping a safe following distance, careless driving, and any breach of this agreement. <strong>Collisions with animals, rollovers and single-vehicle accidents are covered only with Option 4 – Super <strong>PLUS</strong> Cover</strong>, where the insurer finds no fault: you then pay only the N$5,000 admin fee. With Options 1 to 3 (Basic, Extended and Super Cover) you pay the full cost of these accidents, plus the N$5,000 admin fee. Other accidents where the insurer finds no fault are covered under your option, with the excess and admin fee in section 2. <strong>If the insurer rejects a claim for any valid reason under its conditions or this agreement, the renter is liable for the full cost</strong>, whichever option was chosen.</div>
+  ${ini()}
+
+  <!-- 5. EXCLUSIONS DETAIL -->
+  <div style="${H2}margin-top:0;">5. Exclusions &amp; your responsibilities</div>
+  <div style="${H3}">5.1 Events not covered by insurance</div>
+  <div style="${P}">For the events below, you pay the full cost plus an administration fee of N$5,000 per incident, whichever option you chose (items marked <span style="color:#1f4e3d;font-weight:700;">✱</span> are covered with Option 4 – Super <strong>PLUS</strong> Cover, when the damage comes from normal driving on permitted roads). "Replacement value" means what it costs Go Rent to replace the vehicle with an equivalent new or equivalent-condition vehicle, as set by an independent Namibian dealer at the time of the incident. A vehicle that has rolled or been written off is treated as a total loss, with no salvage value deducted.</div>
+  <div style="${COLS}">
+    <div>
+    
+    • Driving outside Namibia, or in prohibited areas, without written approval from Go Rent<br>
+    • Driving after sunset outside towns, including driving to a lodge after dark<br>
+    • Anything that happens after the agreed return date<br>
+    • Burns from cigarettes, flames or any heat source<br>
+    • Standing on, or putting heavy loads on, the roof, bonnet or doors<br>
+    • Side, rear and canopy windows, and side mirrors <span style="color:#1f4e3d;font-weight:700;">✱</span><br>
+    • Rim damage (bent, cracked or kerbed rims) – OEM replacement price <span style="color:#1f4e3d;font-weight:700;">✱</span><br>
+    • Rollovers, collisions with animals and single-vehicle accidents <span style="color:#1f4e3d;font-weight:700;">✱</span> (section 4.5)<br>
+    • Missing rims or tyres, or lost or stolen spare wheels – OEM replacement price per item<br>
+    • Tyres beyond the add-on limit in section 2 (also with Super <strong>PLUS</strong> Cover)<br>
+    • Water crossings deeper than axle depth, and in any case deeper than 500 mm. Always check the depth on foot first.</div>
+    <div>• Sandstorm or sandblast damage to paint or glass<br>
+    • Theft or loss of personal belongings<br>
+    • Interior damage beyond normal wear<br>
+    • Driving with the rooftop tent open or partly open, or with its cover not properly fastened<br>
+    ${ctCampingBooked()?'• Loss of or damage to camping equipment <span style="color:#1f4e3d;font-weight:700;">✱</span><br>':''}
+    • Gearbox or engine damage from incorrect operation<br>
+    • Undercarriage (underbody) damage <span style="color:#1f4e3d;font-weight:700;">✱</span> – never when caused by driving over rocks, stumps, ditches or off-road, which is negligence<br>• Body damage from off-road collisions<br>
+    • Any damage from trees, branches, thorns or bush, including to the roof, rooftop tents, canopy, roof rack and paint – this is negligence, also with Super <strong>PLUS</strong> Cover<br>
+    • Lost keys – N$6,500 plus any travel or courier costs<br>
+    • Wrong fuel (e.g. petrol in a diesel) – this may also void the insurance cover<br>
+    • Accidents in rest camps, campsites, or lodge or hotel grounds<br>
+    • Any accident without a police report</div>
+  </div>
+  <div style="background:#fafafa;border:1px dashed #bbb;border-radius:4px;padding:7px 10px;margin:4px 0 10px;font-size:12.5px;"><strong>Example:</strong> you drive after sunset outside a town and hit a kudu; the repairs cost N$120,000. The cover is void, so you pay the N$120,000 plus the N$5,000 admin fee, plus any towing.</div>
+
+  <div style="${H3}">5.2 What voids the insurance</div>
+  <div style="${NOTE}"><strong style="${NB}">Please read this carefully:</strong> any one of the events below voids all insurance cover, whichever option you chose, including Super <strong>PLUS</strong> Cover. You then pay the full cost of any damage to the vehicle, including damage that is not connected to the event.</div>
+  <div style="${COLS}">
+    <div>• Speeding above the contract limits in section 4.1 at the time of an accident, or repeated speeding (checked by our insurer through the vehicle's GPS)<br>• An accident caused by the driver's fault: distraction or phone use, no safe following distance, careless driving<br>
+    • Driving under the influence of alcohol or drugs, at any level<br>
+    • Driving with an expired, suspended or unrecognised licence<br>
+    • Driving on sand dunes, beaches, off-piste or unmarked tracks<br>
+    • Driving into rivers, swamps, the sea or flooded areas<br>
+    • Ignoring red lights or stop signs<br>
+    • Entering areas of civil unrest or riots</div>
+    <div>• Towing a trailer or another vehicle<br>
+    • Transporting goods in breach of customs laws<br>
+    • An accident after sunset outside a town<br>
+    • Using 4x4 mode on tar or other hard surfaces<br>
+    • A driver not listed in section 1.5 driving the vehicle<br>
+    • Entering a No-Go area (section 6.1)<br>
+    • Commercial use – carrying passengers or goods for payment</div>
+  </div>
+
+  <div style="${H3}">5.3 Negligence</div>
+  <div style="${P}">Negligence is anything a reasonable person would see as careless, improper or against the manufacturer's guidelines. Negligence of any kind is never covered: its costs are paid by the renter in full, whichever insurance option you chose, including Super <strong>PLUS</strong> Cover. Examples:<br>
+    • driving with the rooftop tent open, not secured, or with its cover not properly fastened;<br>
+    • standing, sitting or loading heavy items on the bonnet, roof, doors or tent;<br>
+    • overloading the vehicle;<br>
+    • commercial use, racing, timed events or off-road competitions;<br>
+    • not checking tyre pressures for sand, gravel or tar;<br>
+    • reversing into objects, trees, walls or buildings;<br>
+    • driving over rocks, stumps, ditches or other obstacles in the road instead of slowing down and driving around them – the vehicle is not a tank;<br>
+    • driving through vegetation that scratches the paint or breaks mirrors;<br>
+    • not following our handover advice on 4x4 use, tyre pressures or road conditions.</div>
+
+  <div style="${H3}">5.4 Tyres, rims &amp; spare wheels</div>
+  <div style="${P}">Rims are covered only with Option 4 – Super <strong>PLUS</strong> Cover (from normal driving on permitted roads), not by the other options or the Windscreen &amp; Tyre add-on. Rim damage, and any rim, tyre or spare wheel missing at return, is charged at the OEM replacement price per item, plus fitting, balancing and transport.<br>
+    • If a tyre is damaged, stop safely and fix the puncture or fit the spare straight away.<br>
+    • If you use the spare, buy a matching branded replacement tyre and let us know straight away.<br>
+    • Both spare wheels are handed over present and locked. Please check daily that both are still on the vehicle and keep them locked. A spare wheel (rim and tyre) lost or stolen during the rental is not covered by insurance.</div>
+  <div style="${H3}">5.5 Sandstorms</div>
+  <div style="${P}">Slow down or pull over safely. Sandblast damage to paint or glass is not covered by insurance.</div>
+  <div style="${H3}">5.6 Theft of the vehicle</div>
+  <div style="${P}">Theft is covered only if all four of these apply: (1) the vehicle was parked in a safe place; (2) all doors, windows and the canopy were locked; (3) you still have the original Go Rent keys; and (4) a police report was made within 24 hours. If any of these does not apply, you are liable for the full replacement value of the vehicle.</div>
+  <div style="${H3}">5.7 Accidents: call us, and a police report within 24 hours</div>
+  <div style="${P}">Please call us straight away in the event of an accident or breakdown, and report every accident, theft or incident to the police within 24 hours. Without a police report the insurer cannot process a claim, and the renter carries all costs.</div>
+  <div style="${H3}">5.8 Handover &amp; return</div>
+  <div style="${P}">• We both sign a condition report at handover. Damage not recorded on it is the renter's responsibility.<br>
+    • The vehicle, and the risk for it, stay with you until Go Rent formally records the return.<br>
+    • After-hours returns: the keys must be left securely, and the risk stays with you until our inspection on the next business day.</div>
+  ${ini()}
+
+  <!-- 6. NO-GO AREAS -->
+  <div style="${H2}margin-top:0;">6. No-Go areas &amp; travel outside Namibia</div>
+  <div style="${H3}">6.1 Namibia – No-Go areas</div>
+  <div style="${P}">For your own safety, the areas below may not be entered. They have no phone reception, no breakdown or recovery service and no ambulance access, so help can take days to arrive, and the terrain easily damages vehicles. For these reasons our insurers do not cover them. Entering any of them, whether on purpose or by accident, results in the immediate cancellation of all insurance cover for the remainder of the rental period, and you then pay for any damage to the vehicle. GPS data is the main evidence of entry.</div>
+  <div style="${COLS}">
+    <div>• Van Zyl's Pass<br>• Khaudum National Park<br>• Sandwich Harbour<br>• Sperrgebiet (Diamond Areas 1 &amp; 2)<br>• Skeleton Coast north of Möwe Bay</div>
+    <div>• Remote Damaraland backcountry (unmarked tracks)<br>• Diamond Coast / Bogenfels area<br>• Off-piste dunes near Walvis Bay and Swakopmund<br>• Driving on any beach<br>• Any unmarked road not gazetted or maintained by the Namibia Roads Authority (NRA)</div>
+  </div>
+
+  <div style="${H3}">6.2 Botswana &amp; other countries</div>
+  <div style="${P}">Travel outside Namibia has its own rules, deposit and breakdown arrangements, set out below. They apply in addition to the rest of this agreement.<br>
+    <strong>Permitted:</strong> Botswana (see the caution areas below). South Africa, with a written itinerary approved before departure. Zimbabwe, Victoria Falls area only, with prior written approval and only via Botswana: cross at the Kazungula border to Victoria Falls and return the same way.<br>
+    <strong>Not permitted:</strong> Zambia, Angola, and any other country not approved by Go Rent in writing.</div>
+  <div style="${H3}">6.2.1 Botswana – travel with caution</div>
+  <div style="${P}">These areas are permitted but demanding, with deep sand, heavy mud, water crossings, fragile salt pans and little or no phone signal: Central Kalahari Game Reserve (CKGR); Moremi Game Reserve / Okavango Delta; Savuti; Makgadikgadi Pans; Nxai Pans; cut lines and hunting areas without maintained roads. The No-Go rule in 6.1 does not apply here; the cross-border deposit (6.2.2) and the breakdown and accident rule (6.2.3) do.</div>
+  <div style="${H3}">6.2.2 Cross-border deposit</div>
+  <div style="${P}">For any travel into Botswana or another country outside Namibia, an additional damage deposit of N$30,000 is required before departure. It is in addition to the deposit for your insurance option, and is refunded 7 days after return if there is no damage.</div>
+  <div style="${H3}">6.2.3 Breakdowns and accidents outside Namibia</div>
+  <div style="${P}">In Botswana and other approved countries, your insurance option covers the vehicle in the same way as in Namibia, with the same excess, admin fee and exclusions. Our roadside assistance, however, is available within Namibia only. Roads in Botswana are often in very poor condition, and in the rainy season flooding makes driving hard and very tough on the vehicles; phone signal is limited and help can take a long time to reach you, so we are unable to arrange recovery there. If the vehicle breaks down or is damaged in an accident outside Namibia, the renter takes care of the following. Whether the insurer covers the recovery and transport costs depends on what caused the breakdown and on who caused the accident, as established by the insurer's investigation. If the insurer covers them, it is handled as an insurance claim: the excess of the renter's insurance option and the N$5,000 admin fee apply (with Super <strong>PLUS</strong> Cover, only the admin fee). Any cost the insurer does not cover is for the renter's account in full, whichever insurance option was chosen (also with Super <strong>PLUS</strong> Cover). The repair of accident damage itself is handled under your insurance option as set out in sections 2 to 5:<br>
+    • arranging recovery and repair of the vehicle (please contact us first, and we will gladly advise and help where we can);<br>
+    • if it cannot be repaired on site, bringing it to the nearest authorised Toyota dealer or back into Namibia, whichever is reasonably possible first;<br>
+    • if it cannot be driven, the costs of returning it to Namibia, such as towing and recovery, cross-border transport, import/export documents, customs duties and third-party charges.<br>
+    We are unable to supply a replacement vehicle outside Namibia. Go Rent is not liable for any loss, cost or delay caused by a breakdown or accident outside Namibia, including the loss of the remainder of your trip and the cost of your own travel back to Namibia.</div>
+  <div style="${H3}">6.2.4 Third-party cover &amp; road permits</div>
+  <div style="${P}">Namibian insurance does not automatically extend across borders. You need to buy any third-party insurance or road permit required by the country you enter (for example the cross-border charge at the Botswana or Zimbabwe border) before crossing. This is separate from the N$30,000 deposit and your insurance option. Go Rent is not responsible if you are turned back, fined or delayed at a border for not having the required cover or permit.<br>
+    <span style="font-size:12px;color:#555;">Road conditions in these areas include deep sand, heavy mud in the wet season, corrugated gravel, severe potholes and water crossings. A high-clearance 4x4 and an experienced driver are essential, and a guided convoy is strongly recommended.</span></div>
+  ${c.cross_border?`<div style="background:#f0f9f4;border:1px solid #1e8449;border-radius:4px;padding:8px 12px;margin-bottom:10px;font-size:13px;"><strong>✓ Authorised cross-border travel for this rental:</strong> ${c.cross_border}. Additional cross-border damage deposit of N$30,000 applies${c.cross_border_deposit?' and has been received':''}.</div>`:''}
+
+  <!-- 7. FEES -->
+  <div style="${H2}">7. Rental period, return &amp; fees</div>
+  <div style="${P}">Minimum rental period 5 days; from 1 July to 14 November, 7 days. Unlimited kilometres unless the quotation says otherwise. Security deposits, including the cross-border deposit, are paid online through a secure Adumo payment link and refunded through Adumo onto the same card that was used to pay. All rates include VAT.</div>
+  <div style="${H3}">7.1 Office &amp; return times</div>
+  <div style="${P}">Office and return times are Monday to Friday 07:30 to 16:00. Weekend, public-holiday and after-hours returns only by prior notification and arrangement with us. If the vehicle is not returned within the agreed time, an after-hours fee applies.</div>
+  <div style="${H3}">7.2 Late return</div>
+  <div style="${P}">If the vehicle is returned after the agreed date and time, you pay the daily rate plus N$3,500 for each extra day or part of a day. Please request any extension at least 2 days before the agreed return date.</div>
+  <div style="${H3}">7.3 Early return</div>
+  <div style="${P}">There is no refund or credit for returning the vehicle early.</div>
+  <div style="${H3}">7.4 Fuel</div>
+  <div style="${P}">The vehicle is handed over with a full tank of diesel (diesel only) and must be returned completely full of diesel. If not, a N$250 fee plus the cost of the missing fuel applies. No fuel deposit is taken. Using the wrong fuel is negligence, and you pay all repair and recovery costs.</div>
+  ${ini()}
+  <div style="${H3}">7.5 Cleanliness</div>
+  <div style="${P}">No smoking or vaping in the vehicle. Very dirty vehicle: N$1,750 valet fee. Heavy scratches needing paint correction: N$3,500 polishing fee. Burn marks or ash damage: the full cost of interior repair.</div>
+  <div style="${H3}">7.6 Insurance claims</div>
+  <div style="${P}">A claims handling fee of N$5,000 (the insurer's administration fee) applies to each insurance claim, regardless of fault. For damage that is not covered (section 5.1), only the N$5,000 admin fee applies, not both.</div>
+  <div style="${H3}">7.7 Cancellation</div>
+  <div style="${P}">Free cancellation up to 30 days before pick-up: we refund everything you've paid. If you cancel less than 30 days before pick-up, we refund 50%.</div>
+
+  <!-- 8. BREAKDOWNS -->
+  <div style="${H2}">8. Breakdowns, towing &amp; roadside assistance</div>
+  <div style="${P}">Our vehicles are carefully serviced before every rental. Breakdowns are rare but can happen, especially in remote areas where help may take some time to arrive. Go Rent is not liable for any loss, inconvenience, extra expenses, missed connections, changed travel plans, accommodation costs or other direct or indirect costs caused by a breakdown. By signing, you accept this risk. Breakdowns and accidents outside Namibia are covered in section 6.2.3.<br>
+    • In a breakdown, call Go Rent first. Please do not arrange your own towing or repairs.<br>
+    • Only Go Rent-approved recovery companies may be used. Towing or repairs we have not approved may void the insurance cover.<br>
+    • Never use the rental vehicle to tow or pull another vehicle or object.<br>
+    • If the cause of the breakdown is not covered by insurance, you pay the recovery, towing and repair costs.</div>
+
+  <!-- 9. LIABILITY -->
+  <div style="${H2}">9. Liability &amp; legal terms</div>
+  <div style="${P}"><strong>9.1 Risks of travel.</strong> Driving in Namibia and neighbouring countries involves natural risks, such as remote areas, wildlife and demanding road and weather conditions. By signing, you accept these risks.<br>
+    <strong>9.2 Indemnity.</strong> You indemnify and hold harmless GO RENT 4X4 RENTALS AND TOURS CC against all claims, losses, damages and legal actions arising from your or an additional driver's use of the vehicle, any breach of this agreement or of Namibian law, or death, injury or property damage caused by your negligence or misconduct.<br>
+    <strong>9.3 Release of liability.</strong> You release Go Rent from liability for personal injury (including death) or damage to property, except where caused by Go Rent's own gross negligence as decided by a competent Namibian court.<br>
+    <strong>9.4 Indirect losses.</strong> Go Rent is not liable for indirect or consequential losses, such as missed flights, accommodation costs, lost income or tour bookings, in any circumstances.<br>
+    <strong>9.5 Loss of use.</strong> If you declined insurance and the vehicle is out of service for repairs, you also pay Go Rent's lost rental income at the daily rate for up to 60 days.<br>
+    <strong>9.6 Payment before collection.</strong> The full rental amount and any security deposits are paid before the vehicle is handed over.<br>
+    <strong>9.7 Governing law.</strong> This agreement is governed by the laws of the Republic of Namibia. Disputes are heard in the Magistrate's Court or High Court of Namibia in Windhoek. If any clause is found invalid, the rest of the agreement remains in force.<br>
+    <strong>9.8 Entire agreement.</strong> This document, with any signed addenda, is the entire agreement between Go Rent and the renter. Verbal statements, promises or earlier agreements are not binding. Changes are valid only in writing, signed by an authorised Go Rent representative.<br>
+    <strong>9.9 Personal information.</strong> You agree to Go Rent processing your personal information in line with Namibian data-protection law, only for rental administration, GPS monitoring and communication with insurers. Go Rent does not sell your information and shares it only where the law or this agreement requires.</div>
+
+
+  <!-- FINANCIAL SUMMARY -->
+  <div style="border:1px solid #1f4e3d;border-radius:4px;padding:12px;margin-bottom:16px;">
+    <div style="font-size:14px;font-weight:800;color:#1f4e3d;border-bottom:1px solid #1f4e3d;padding-bottom:6px;margin-bottom:10px;">Financial summary</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;">
+      ${[
+        ['Rental period', days?days+' days':'—'],
+        ['Cross-border deposit', c.cross_border_deposit?'N$ 30,000.00 received':(c.cross_border?'N$ 30,000.00 — taken by the office':'N/A')],
+        ['Windscreen & Tyre add-on', ctTyreIncl(c)?'Included (Super PLUS Cover)':c.addon_windscreen?'Selected':'Not selected'],
+      ].concat(c.deposit_method?[['Deposit method', c.deposit_method+(c.deposit_ref?' · ref '+c.deposit_ref:'')]]:[]).map(([l,v])=>`<div style="padding:5px 8px;border-bottom:1px solid #eee;font-size:14px;"><span style="color:#555;font-weight:600;">${l}:</span> <span style="color:#111;font-weight:700;">${v}</span></div>`).join('')}
+    </div>
+  </div>
+
+  <!-- 10. SIGNATURES -->
+  <div style="${H2}margin-top:0;">10. Declaration &amp; signatures</div>
+  <div style="${P}margin-bottom:14px;">
+    By signing below, you confirm that you have read and understood this agreement, that you had the opportunity to ask questions, and that you agree to all its terms, including the insurance exclusions, speed limits, No-Go areas and negligence provisions.
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;border:1px solid #ccc;border-radius:4px;overflow:hidden;">
+    <div style="padding:8px 10px;border-right:1px solid #ccc;">
+      <div style="${LBL}margin-bottom:4px;">Renter Full Name</div>
+      <div style="font-size:14px;font-weight:700;min-height:20px;">${c.client_name||''}</div>
+    </div>
+    <div style="padding:8px 10px;border-right:1px solid #ccc;">
+      <div style="${LBL}margin-bottom:4px;">Date</div>
+      <div style="font-size:14px;font-weight:700;min-height:20px;">${fD(c.pickup_date)}</div>
+    </div>
+    <div style="padding:8px 10px;">
+      <div style="${LBL}margin-bottom:4px;">Place Signed</div>
+      <div style="font-size:14px;font-weight:700;min-height:20px;">${c.pickup_location||'Go Rent Office, 6 Diehl Str, Windhoek'}</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;padding-top:14px;border-top:2px solid #1f4e3d;">
+    <div>
+      <div style="font-size:13px;font-weight:700;text-transform:uppercase;color:#555;margin-bottom:6px;">Renter Signature</div>
+      <div style="border:1px solid #ccc;border-radius:4px;min-height:64px;padding:4px 8px;display:flex;align-items:center;justify-content:center;background:#fafafa;">
+        ${sigUrl?`<img src="${sigUrl}" style="max-height:56px;max-width:100%;height:auto;width:auto;display:block;" alt="Renter signature">`:'<span style="color:#ccc;font-size:13px;font-style:italic;">Sign here</span>'}
+      </div>
+      ${sigUrl?`<div style="font-size:13px;color:#1e8449;margin-top:4px;">✓ Digitally signed — ${fDT(c.client_signed_at)}</div>`:''}
+      ${c.override_by?`<div style="margin-top:6px;padding:8px 10px;border:2px solid #b45309;border-radius:6px;background:#fffbeb;font-size:12px;color:#7a3f00;line-height:1.5;">
+        <strong>⚠ FINALISED WITH ITEMS OUTSTANDING</strong><br>
+        Authorised by ${c.override_by} on ${c.override_at}<br>
+        Outstanding: ${c.override_items||'—'}<br>
+        Reason: ${c.override_reason||'—'}</div>`:''}
+    </div>
+    <div>
+      <div style="min-height:64px;display:flex;align-items:flex-end;"><img src="${GR_SIG}" alt="Go Rent signature" style="max-height:64px;max-width:100%;display:block;"></div>
+      <div style="font-size:13px;font-weight:700;text-transform:uppercase;color:#555;margin-top:6px;">For and on behalf of GO RENT 4X4 RENTALS AND TOURS CC</div>
+      <div style="${LBL}margin-top:8px;">Authorised Representative Name</div>
+      <div style="font-size:14px;font-weight:700;min-height:20px;border-bottom:1px solid #ccc;padding-bottom:3px;">${c.staff_signed_by||((typeof co!=='undefined'&&co&&co.contractBy)||'')}</div>
+    </div>
+  </div>
+
+  ${ini()}
+  <div style="text-align:center;margin-top:16px;padding-top:10px;border-top:1px solid #ccc;font-size:13px;color:#777;">
+    GO RENT 4X4 RENTALS AND TOURS CC · CC/2021/04371 · 6 Diehl Street, Windhoek, Namibia · www.4x4namibia.rentals · WhatsApp: +264 81 861 8085 / +264 81 858 1750<br>
+    <span style="font-size:11px;">Terms ${CT_TERMS_V7}</span>
+  </div>
+</div>`;
+}
+
+// FROZEN copy of the Rental Agreement V6.13 (16 Dec 2026). Owner 17 Dec 2026: clients who booked before the 2027 insurance
+// line-up sign the terms they booked on. buildContractHTML() hands those contracts here. Do not edit.
+function buildContractHTML_V613(c,sigUrl){
   // "INITIAL HERE" — one per page of the paper agreement, with the client's initials once signed
   const ini=()=>`<div style="display:flex;justify-content:flex-end;margin:6px 0 14px;"><div style="border:1.5px solid #111;border-radius:4px;min-width:120px;height:46px;padding:2px 8px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;">
       <span style="font-size:10px;font-weight:800;color:#111;letter-spacing:.4px;">INITIAL HERE</span>
@@ -12322,7 +12786,7 @@ function buildContractHTML(c,sigUrl){
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;background:#f4f9f6;border:1px solid #bcd3c6;border-radius:6px;padding:10px;">
     <div>
-      ${CT_INS_ORDER.filter(function(k){return !CT_INS[k].old||c.insurance_option===k;}).map(function(k){var o=CT_INS[k];return `
+      ${['1','2','4','5','3'].filter(function(k){return !CT_INS[k].old||c.insurance_option===k;}).map(function(k){var o=CT_INS[k];return `
       <div style="${OPT}background:#fff;${c.insurance_option===k?OPTON:''}">
         ${chkBox(c.insurance_option===k)}
         <div style="font-size:11px;line-height:1.5;"><strong>${o.t.replace(' — ',' – ')}</strong> | N$${plN(ctInsRate(k))}/day | ${o.old?'No excess on claims that fall within the cover.':o.dep?'Security deposit N$'+Number(o.dep).toLocaleString('en-US')+' | excess up to N$'+Number(o.exc).toLocaleString('en-US')+' per accident.':'No security deposit | no excess. Also covers the items marked ✱ in sections 3 and 5.'}</div>
