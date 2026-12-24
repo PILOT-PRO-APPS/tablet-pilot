@@ -12260,7 +12260,7 @@ function buildContractHTML(c,sigUrl){
     • paying all rental fees, insurance fees, penalties and fines;<br>
     • following this agreement, including the speed limits and area rules;<br>
     • the additional drivers and passengers. What they do in or with the vehicle is your responsibility.<br>
-    <strong>Drivers:</strong> minimum age 23, with a licence held for at least 1 year. If your licence is not in English, you also need a valid International Driving Permit (IDP); copies cannot be accepted.</div>
+    <strong>Drivers:</strong> minimum age 23, with a licence held for at least 1 year. If your licence is not in English, you also need a valid International Driving Permit (IDP); copies cannot be accepted. Drivers under 23 are accepted by arrangement if they have held their licence for at least 1 year. A young driver fee of N$250 per driver per day applies, and Super <b>PLUS</b> Cover is required.</div>
 
   <div style="${H3}margin-bottom:6px;">1.3 Client information</div>
   <div style="border:1px solid #ccc;border-radius:4px;overflow:hidden;margin-bottom:10px;">
