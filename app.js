@@ -5689,10 +5689,10 @@ async function captureDriverDoc(event,driverIdx,field){
 // Contract details: insurance dropdown + tick boxes (cross-border, windscreen & tyre). Prices = staff price list from 13 Oct 2026.
 // Owner 16 Dec 2026: four options, one price for both vehicles. Ids as in the Desktop APP: 1 Basic, 2 Extended, 4 Super, 5 Super Plus;
 // 3 = the old Premium Cover, only for bookings made before 16 Dec 2026. exc = the most the renter pays per accident.
-var CT_INS={'1':{t:'Option 1 — Basic Cover',rate:230,dep:45000,exc:90000},'2':{t:'Option 2 — Extended Cover',rate:320,dep:30000,exc:60000},'4':{t:'Option 3 — Super Cover',rate:420,dep:20000,exc:40000},'5':{t:'Option 4 — Super Plus Cover (worry-free)',rate:590,dep:0,exc:0},'3':{t:'Premium Cover (old terms, zero excess)',rate:490,dep:0,exc:0,old:true},
+var CT_INS={'1':{t:'Option 1 — Basic Cover',rate:230,dep:45000,exc:90000},'2':{t:'Option 2 — Extended Cover',rate:320,dep:30000,exc:60000},'4':{t:'Option 3 — Super Cover',rate:420,dep:20000,exc:40000},'5':{t:'Option 4 — Super Plus Cover',rate:590,dep:0,exc:0},'3':{t:'Premium Cover (old terms, zero excess)',rate:490,dep:0,exc:0,old:true},
   // Owner 17 Dec 2026, 2027 line-up (contract V7.0): new ids so bookings on the old terms keep theirs (4 and 5 above = old terms).
   '6':{t:'Option 3 — Super Cover',rate:490,dep:0,exc:15000},
-  '7':{t:'Option 4 — Super PLUS Cover (worry-free)',h:'Option 4 – Super <strong>PLUS</strong> Cover (worry-free)',rate:775,dep:0,exc:0,tyre:true}};
+  '7':{t:'Option 4 — Super PLUS Cover',h:'Option 4 – Super <strong>PLUS</strong> Cover – our most complete cover',rate:775,dep:0,exc:0,tyre:true}};
 var CT_INS_ORDER=['1','2','4','5','3','6','7'];
 var CT_INS_ORDER_V7=['1','2','6','7'];
 var CT_TERMS_V7='V7.0 (17 Dec 2026)';
@@ -5845,7 +5845,7 @@ function ctBtn(on,html,js,tone){
 }
 function ctInsButtons(c){
   return '<div style="display:flex;flex-wrap:wrap;gap:6px;">'+CT_INS_ORDER.filter(function(k){return !CT_INS[k].old||c.insurance_option===k;}).map(function(k){var o=CT_INS[k],on=c.insurance_option===k;
-    var nm=o.t.replace(/^Option \d+ — /,'').replace(' (zero excess)','').replace(' (worry-free)','');
+    var nm=o.t.replace(/^Option \d+ — /,'').replace(' (zero excess)','').replace(' (worry-free)','').replace(' – our most complete cover','');
     return ctBtn(on,(on?'✓ ':'')+nm+'<div style="font-size:12px;font-weight:700;opacity:.85;margin-top:2px;">N$'+ctInsRate(k)+'/day'+(o.dep?' · deposit N$'+Number(o.dep).toLocaleString('en-US'):' · no deposit')+'</div>',"ctSet('insurance_option','"+k+"')");}).join('')+'</div>';
 }
 function ctMethodButtons(c){
@@ -12334,14 +12334,14 @@ function buildContractHTML(c,sigUrl){
   <div style="${H2}">2. Insurance options &amp; security deposits
     <span style="float:right;font-size:12px;font-weight:700;background:#1f4e3d;color:#fff;padding:3px 10px;border-radius:3px;letter-spacing:.3px;">FOR OFFICE USE</span>
   </div>
-  <div style="${P}">One insurance option is compulsory; the prices are the same for both vehicle options. The excess is the most you pay for one accident where the insurer finds no fault. <strong>Rollovers, collisions with animals and single-vehicle accidents are covered only with Option 4 – Super <strong>PLUS</strong> Cover</strong>; with Options 1 to 3 you pay the full cost of these accidents (section 4.5). Options 1 and 2 have a security deposit, which is held towards the excess: it is paid online through a secure Adumo payment link and refunded through Adumo onto the same card you paid with, within 7 days after return if there is no damage. If the excess is more than the deposit, the difference is invoiced. Option 3 has no security deposit: any excess is invoiced after the accident.</div>
+  <div style="${P}">One insurance option is compulsory; the prices are the same for both vehicle options. The excess is the most you pay for one accident where the insurer finds no fault. <strong>Rollovers, collisions with animals and single-vehicle accidents are covered only with Option 4 – Super <strong>PLUS</strong> Cover</strong>; with Options 1 to 3 you pay the full cost of these accidents (section 4.5). Super <strong>PLUS</strong> Cover covers single-vehicle accidents such as a rollover or a collision with an animal during normal driving on permitted roads. It does not cover hitting walls, poles, gates, trees, rocks or other still objects, including when parking or reversing. Options 1 and 2 have a security deposit, which is held towards the excess: it is paid online through a secure Adumo payment link and refunded through Adumo onto the same card you paid with, within 7 days after return if there is no damage. If the excess is more than the deposit, the difference is invoiced. Option 3 has no security deposit: any excess is invoiced after the accident.</div>
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;background:#f4f9f6;border:1px solid #bcd3c6;border-radius:6px;padding:10px;">
     <div>
       ${CT_INS_ORDER_V7.map(function(k){var o=CT_INS[k];return `
       <div style="${OPT}background:#fff;${c.insurance_option===k?OPTON:''}">
         ${chkBox(c.insurance_option===k)}
-        <div style="font-size:11px;line-height:1.5;"><strong>${o.h||o.t.replace(' — ',' – ')}</strong> | N$${plN(ctInsRate(k))}/day | ${o.exc?(o.dep?'Security deposit N$'+Number(o.dep).toLocaleString('en-US'):'No security deposit')+' | excess up to N$'+Number(o.exc).toLocaleString('en-US')+' per accident'+(o.dep?'.':', invoiced after the accident.'):'No security deposit | no excess | <strong>Windscreen &amp; Tyre Cover included</strong>. Also covers rollovers, collisions with animals and single-vehicle accidents, and the items marked ✱ in sections 3 and 5.'}</div>
+        <div style="font-size:11px;line-height:1.5;"><strong>${o.h||o.t.replace(' — ',' – ')}</strong> | N$${plN(ctInsRate(k))}/day | ${o.exc?(o.dep?'Security deposit N$'+Number(o.dep).toLocaleString('en-US'):'No security deposit')+' | excess up to N$'+Number(o.exc).toLocaleString('en-US')+' per accident'+(o.dep?'.':', invoiced after the accident.'):'No security deposit and no excess for genuine accidents during normal, careful driving on permitted roads | <strong>Windscreen &amp; Tyre Cover included</strong>. Also covers rollovers and collisions with animals, and the items marked ✱ in sections 3 and 5. Only the N$5,000 admin fee applies. <strong>Never covered, also with Super PLUS:</strong> negligence, speeding, driving after dark outside towns, water damage, off-road driving, and hitting still objects such as walls, poles, gates, trees or rocks, including when parking or reversing. You pay the full cost of this damage.'}</div>
       </div>`;}).join('')}
     </div>
     <div>
