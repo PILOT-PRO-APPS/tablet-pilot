@@ -12527,7 +12527,7 @@ function buildContractHTML(c,sigUrl){
   <div style="${H2}">7. Rental period, return &amp; fees</div>
   <div style="${P}">Minimum rental period 5 days; from 1 July to 14 November, 7 days. Unlimited kilometres unless the quotation says otherwise. Security deposits, including the cross-border deposit, are paid online through a secure Adumo payment link and refunded through Adumo onto the same card that was used to pay. All rates include VAT.</div>
   <div style="${H3}">7.1 Office &amp; return times</div>
-  <div style="${P}">Office and return times are Monday to Friday 07:30 to 16:00. Weekend, public-holiday and after-hours returns only by prior notification and arrangement with us. If the vehicle is not returned within the agreed time, an after-hours fee applies.</div>
+  <div style="${P}">Our office hours are Monday to Friday, 07:30 to 16:00. Returns on weekends, public holidays and at other times are welcome by arrangement: please let us know in advance. If the vehicle is not returned within the agreed time, an after-hours fee applies.</div>
   <div style="${H3}">7.2 Late return</div>
   <div style="${P}">If the vehicle is returned after the agreed date and time, you pay the daily rate plus N$3,500 for each extra day or part of a day. Please request any extension at least 2 days before the agreed return date.</div>
   <div style="${H3}">7.3 Early return</div>
